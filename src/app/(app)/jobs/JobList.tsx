@@ -62,20 +62,20 @@ export default function JobList({
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="col-span-full border-8 border-black bg-white p-12 text-center shadow-[12px_12px_0px_0px_rgba(0,0,0,1)]"
+        className="rounded-[28px] bg-white p-14 text-center shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5"
       >
-        <p className="text-3xl font-black uppercase text-black">
-          NO JOBS FOUND FOR &ldquo;{query}&rdquo; IN &ldquo;{location || "REMOTE"}&rdquo;.
+        <p className="text-lg font-semibold text-black">
+          No jobs found for &ldquo;{query || "your search"}&rdquo; in &ldquo;{location || "Remote"}&rdquo;
         </p>
-        <p className="text-lg font-bold uppercase text-black/60 mt-4">
-          Try broadening your search terms or changing the location.
+        <p className="text-sm text-black/55 mt-2">
+          Try broadening your keywords or changing the location filter.
         </p>
       </motion.div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
       {jobs.map((job, index) => {
         const previewText = job.snippet || job.description;
         const key = `${job.source}-${job.id ?? job.title}-${index}`;
@@ -84,63 +84,63 @@ export default function JobList({
         return (
           <motion.div
             key={key}
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: index * 0.05 }}
-            className="group relative flex flex-col justify-between border-8 border-black bg-white p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] transition-all hover:shadow-none hover:translate-x-2 hover:translate-y-2 hover:bg-[#EAFF00]"
+            transition={{ duration: 0.3, delay: index * 0.03 }}
+            className="flex flex-col justify-between rounded-[24px] bg-white p-7 shadow-[0_4px_35px_rgba(0,0,0,0.04)] border border-black/5 hover:-translate-y-1 transition-transform"
           >
-            <div className="mb-6">
+            <div>
               <div className="flex items-start justify-between gap-4">
-                <div>
+                <div className="min-w-0">
                   <Link href={job.source === "internal" ? `/jobs/${job.id}` : "#"} className="block">
-                    <h3 className="text-2xl font-black text-black uppercase tracking-tight group-hover:underline decoration-4 decoration-black transition-all line-clamp-2">
+                    <h3 className="text-xl font-semibold tracking-[-0.02em] text-black hover:underline line-clamp-2">
                       {job.title}
                     </h3>
                   </Link>
-                  <p className="text-sm font-bold uppercase text-black/70 mt-2 bg-white inline-block border-2 border-black px-2 py-0.5">
-                    {job.company ?? "UNKNOWN COMPANY"}
+                  <p className="text-xs font-medium text-black/60 mt-1">
+                    {job.company ?? "Unknown Company"}
                   </p>
                 </div>
                 <span
-                  className={`border-4 border-black px-3 py-1 text-xs font-black tracking-widest uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] ${
+                  className={`shrink-0 rounded-full px-3 py-1 text-[10px] font-mono uppercase ${
                     job.source === "internal"
-                      ? "bg-[#00E5FF] text-black"
-                      : "bg-[#FF3366] text-white"
+                      ? "bg-[#bce6fa] text-black"
+                      : "bg-[#f3bd77] text-black"
                   }`}
                 >
-                  {job.location ?? "REMOTE"}
+                  {job.location ?? "Remote"}
                 </span>
               </div>
               {previewText && (
-                <p className="mt-6 text-sm font-bold text-black/80 line-clamp-3 leading-relaxed uppercase border-l-4 border-black pl-4">
+                <p className="mt-4 text-xs text-black/65 line-clamp-3 leading-relaxed">
                   {previewText}
                 </p>
               )}
             </div>
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between border-t-8 border-black pt-6 mt-4 gap-4">
-              <span className="text-sm font-black uppercase tracking-widest text-black/50">
+            <div className="flex flex-wrap items-center justify-between border-t border-black/10 pt-5 mt-6 gap-3">
+              <span className="text-[10px] font-mono uppercase text-black/45">
                 {job.source}
               </span>
 
-              <div className="flex flex-wrap items-stretch sm:items-center gap-3 w-full sm:w-auto">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => void handleSaveJob(job, key)}
                   disabled={isSaved}
-                  className={`flex items-center justify-center gap-1.5 border-4 border-black px-4 py-3 text-sm font-black uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-all ${
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${
                     isSaved
-                      ? "bg-[#00E5FF] text-black cursor-default"
-                      : "bg-white text-black hover:bg-[#00E5FF] hover:shadow-none hover:translate-x-1 hover:translate-y-1"
+                      ? "border-transparent bg-[#bce6fa] text-black cursor-default"
+                      : "border-black/20 bg-white text-black hover:bg-black hover:text-white cursor-pointer"
                   }`}
                 >
                   {isSaved ? (
                     <>
-                      <Check size={16} strokeWidth={3} /> SAVED
+                      <Check size={13} /> Saved
                     </>
                   ) : (
                     <>
-                      <Bookmark size={16} strokeWidth={3} /> SAVE
+                      <Bookmark size={13} /> Save
                     </>
                   )}
                 </button>
@@ -152,16 +152,16 @@ export default function JobList({
                     href={job.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="border-4 border-black bg-[#FF3366] px-6 py-3 text-sm font-black uppercase text-white transition-all hover:bg-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-1 hover:translate-y-1 text-center"
+                    className="rounded-full bg-black px-4 py-2 text-xs font-semibold text-white hover:bg-[#1e1e1e] transition-colors"
                   >
-                    APPLY NOW
+                    Apply
                   </a>
                 ) : (
                   <button
                     disabled
-                    className="border-4 border-black bg-gray-300 px-6 py-3 text-sm font-black uppercase text-black/50 cursor-not-allowed shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] text-center"
+                    className="rounded-full bg-[#f0f0f0] px-4 py-2 text-xs font-medium text-black/35 cursor-not-allowed"
                   >
-                    COMING SOON
+                    Soon
                   </button>
                 )}
               </div>

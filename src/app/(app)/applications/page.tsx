@@ -2,15 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  ExternalLink,
-  Kanban,
-  Play,
-  Plus,
-  Save,
-  Trash2,
-  X,
-} from "lucide-react";
+import { ExternalLink, Play, Plus, Save, Trash2, X } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/utils/supabase/client";
 
 type AppStatus =
@@ -34,13 +26,13 @@ type ApplicationRow = {
   created_at: string;
 };
 
-const COLUMNS: Array<{ key: AppStatus; label: string; bg: string; text?: string }> = [
-  { key: "saved", label: "SAVED", bg: "bg-white" },
-  { key: "tailored", label: "TAILORED", bg: "bg-[#EAFF00]" },
-  { key: "applied", label: "APPLIED", bg: "bg-[#00E5FF]" },
-  { key: "interviewing", label: "INTERVIEWING", bg: "bg-[#7B61FF]", text: "text-white" },
-  { key: "offer", label: "OFFER", bg: "bg-[#00FF85]" },
-  { key: "rejected", label: "REJECTED", bg: "bg-[#FF3366]", text: "text-white" },
+const COLUMNS: Array<{ key: AppStatus; label: string; pill: string }> = [
+  { key: "saved", label: "Saved", pill: "bg-[#9ec3d5] text-black" },
+  { key: "tailored", label: "Tailored", pill: "bg-[#c4f041] text-black" },
+  { key: "applied", label: "Applied", pill: "bg-[#bce6fa] text-black" },
+  { key: "interviewing", label: "Interviewing", pill: "bg-[#fa8e66] text-black" },
+  { key: "offer", label: "Offer", pill: "bg-[#aac2aa] text-black" },
+  { key: "rejected", label: "Rejected", pill: "bg-[#e6e6e6] text-black/70" },
 ];
 
 export default function ApplicationsPage() {
@@ -53,7 +45,6 @@ export default function ApplicationsPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
 
-  // Add Form
   const [newTitle, setNewTitle] = useState("");
   const [newCompany, setNewCompany] = useState("");
   const [newLocation, setNewLocation] = useState("Remote");
@@ -61,7 +52,6 @@ export default function ApplicationsPage() {
   const [newStatus, setNewStatus] = useState<AppStatus>("saved");
   const [newNotes, setNewNotes] = useState("");
 
-  // Inline note editing
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState("");
 
@@ -74,7 +64,7 @@ export default function ApplicationsPage() {
 
     if (error) {
       console.error("Failed to fetch applications:", error);
-      setErrorMsg("Could not load applications. Ensure Track B SQL migration is applied.");
+      setErrorMsg("Could not load applications. Ensure the Track B SQL migration is applied.");
       return;
     }
     setApplications((data as ApplicationRow[]) || []);
@@ -176,66 +166,63 @@ export default function ApplicationsPage() {
 
   if (loading) {
     return (
-      <div className="flex h-[calc(100vh-120px)] items-center justify-center bg-[#FFFBED]">
-        <div className="border-8 border-black bg-[#EAFF00] px-8 py-4 text-xl font-black uppercase shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
-          LOADING TRACKER...
+      <div className="flex h-[50vh] items-center justify-center">
+        <div className="rounded-full bg-white border border-black/10 px-6 py-2.5 text-sm font-medium text-black shadow-sm">
+          Loading pipeline...
         </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-[1600px] mx-auto space-y-8 px-1">
+    <div className="max-w-[1520px] mx-auto space-y-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b-8 border-black pb-6 mt-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-black/12">
         <div>
-          <p className="inline-flex items-center gap-2 bg-[#00E5FF] border-4 border-black px-3 py-1 text-xs font-black uppercase text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-            <Kanban size={16} strokeWidth={3} /> APPLICATION CRM
+          <p className="font-hand text-2xl text-black/65 leading-none mb-1">
+            Application CRM
           </p>
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-black text-black uppercase tracking-tighter mt-4">
-            PIPELINE TRACKER
+          <h1 className="text-4xl font-semibold tracking-[-0.03em] text-black">
+            Pipeline tracker
           </h1>
         </div>
-
         <button
           type="button"
           onClick={() => setShowAddModal(true)}
-          className="flex items-center justify-center gap-3 border-8 border-black bg-[#FF3366] px-6 py-4 text-xl font-black uppercase text-white shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] hover:bg-black hover:shadow-none hover:translate-x-1 hover:translate-y-1 transition-all"
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-black px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1e1e1e] transition-colors cursor-pointer"
         >
-          <Plus size={24} strokeWidth={3} /> ADD APPLICATION
+          <Plus size={16} /> Add application
         </button>
       </div>
 
       {errorMsg && (
-        <div className="border-4 border-black bg-[#FF3366] text-white p-4 font-black uppercase shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]">
+        <div className="rounded-[18px] bg-[#fa8e66] px-5 py-3 text-sm font-medium text-black">
           {errorMsg}
         </div>
       )}
 
-      {/* Kanban Board */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6 gap-5">
+      {/* Loopsii Chapters-style Kanban */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6 gap-4">
         {COLUMNS.map((col) => {
-          const cards = applications.filter((a) => (a.status || "saved").toLowerCase() === col.key);
+          const cards = applications.filter(
+            (a) => (a.status || "saved").toLowerCase() === col.key
+          );
           return (
             <div
               key={col.key}
-              className="flex flex-col border-8 border-black bg-white shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] min-h-[420px]"
+              className="rounded-[22px] bg-[#e9e9e7]/70 p-3 flex flex-col min-h-[420px] border border-black/5"
             >
-              <div
-                className={`border-b-8 border-black p-4 flex items-center justify-between ${col.bg} ${
-                  col.text || "text-black"
-                }`}
-              >
-                <span className="text-sm font-black uppercase tracking-wider">{col.label}</span>
-                <span className="border-2 border-black bg-white text-black px-2 py-0.5 text-xs font-black">
+              <div className={`${col.pill} rounded-[12px] px-3 py-2 flex items-center justify-between mb-3`}>
+                <span className="text-xs font-semibold tracking-tight">{col.label}</span>
+                <span className="text-[10px] font-mono bg-white/60 rounded-full px-2 py-0.5 text-black">
                   {cards.length}
                 </span>
               </div>
 
-              <div className="p-3 space-y-4 flex-1 bg-[#FFFBED]">
+              <div className="space-y-3 flex-1">
                 {cards.length === 0 ? (
-                  <div className="border-4 border-dashed border-black/20 p-4 text-center text-xs font-black uppercase text-black/40">
-                    EMPTY
+                  <div className="rounded-[16px] border border-dashed border-black/15 p-5 text-center text-[11px] font-mono text-black/35 uppercase">
+                    Empty
                   </div>
                 ) : (
                   cards.map((app) => {
@@ -243,38 +230,37 @@ export default function ApplicationsPage() {
                     return (
                       <div
                         key={app.id}
-                        className="border-4 border-black bg-white p-4 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-3"
+                        className="rounded-[16px] bg-white p-4 shadow-[0_2px_16px_rgba(0,0,0,0.04)] border border-black/5 space-y-3"
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <h3 className="text-sm font-black uppercase text-black leading-tight">
+                          <div className="min-w-0">
+                            <h3 className="text-xs font-semibold text-black leading-snug">
                               {roleTitle}
                             </h3>
-                            <p className="text-xs font-bold uppercase text-black/70 mt-1">
+                            <p className="text-[11px] text-black/55 mt-0.5 truncate">
                               {app.company || "Unknown Company"}
                             </p>
                           </div>
                           {app.ats_score !== null && app.ats_score !== undefined && (
-                            <span className="shrink-0 border-2 border-black bg-[#EAFF00] px-1.5 py-0.5 text-[10px] font-black text-black">
+                            <span className="shrink-0 rounded-full bg-[#e2f298] px-2 py-0.5 text-[9px] font-mono text-black">
                               ATS {app.ats_score}
                             </span>
                           )}
                         </div>
 
                         {app.location && (
-                          <p className="text-[10px] font-black uppercase text-black/50">
+                          <p className="text-[10px] font-mono text-black/45 uppercase">
                             {app.location}
                           </p>
                         )}
 
-                        {/* Stage Selector */}
                         <select
                           aria-label="Change application stage"
                           value={col.key}
                           onChange={(e) =>
                             void handleStatusChange(app.id, e.target.value as AppStatus)
                           }
-                          className="w-full border-2 border-black bg-[#FFFBED] px-2 py-1.5 text-xs font-black uppercase text-black outline-none"
+                          className="w-full rounded-lg border border-black/12 bg-[#f7f7f5] px-2 py-1 text-[11px] font-medium text-black outline-none"
                         >
                           {COLUMNS.map((opt) => (
                             <option key={opt.key} value={opt.key}>
@@ -283,30 +269,29 @@ export default function ApplicationsPage() {
                           ))}
                         </select>
 
-                        {/* Notes */}
                         {editingNoteId === app.id ? (
                           <div className="space-y-2">
                             <textarea
                               value={noteDraft}
                               onChange={(e) => setNoteDraft(e.target.value)}
                               rows={2}
-                              className="w-full border-2 border-black bg-[#FFFBED] p-2 text-xs font-bold text-black outline-none"
-                              placeholder="Add recruiter notes..."
+                              className="w-full rounded-lg border border-black/15 bg-[#f7f7f5] p-2 text-[11px] text-black outline-none"
+                              placeholder="Add notes..."
                             />
-                            <div className="flex gap-2">
+                            <div className="flex gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => void handleSaveNote(app.id)}
-                                className="flex-1 flex items-center justify-center gap-1 border-2 border-black bg-[#EAFF00] py-1 text-[10px] font-black uppercase"
+                                className="flex-1 inline-flex items-center justify-center gap-1 rounded-full bg-black text-white py-1 text-[10px] font-semibold cursor-pointer"
                               >
-                                <Save size={12} strokeWidth={3} /> SAVE
+                                <Save size={10} /> Save
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setEditingNoteId(null)}
-                                className="border-2 border-black bg-white px-2 py-1 text-[10px] font-black uppercase"
+                                className="rounded-full border border-black/15 px-2.5 py-1 text-[10px] font-medium cursor-pointer"
                               >
-                                CANCEL
+                                Cancel
                               </button>
                             </div>
                           </div>
@@ -317,14 +302,13 @@ export default function ApplicationsPage() {
                               setEditingNoteId(app.id);
                               setNoteDraft(app.notes || "");
                             }}
-                            className="w-full text-left border-2 border-dashed border-black/30 p-2 text-[11px] font-bold text-black/70 hover:border-black hover:text-black transition-colors"
+                            className="w-full text-left rounded-lg border border-dashed border-black/15 px-2.5 py-1.5 text-[11px] text-black/55 hover:border-black/40 hover:text-black transition-colors cursor-pointer"
                           >
                             {app.notes ? app.notes : "+ Add notes"}
                           </button>
                         )}
 
-                        {/* Card Actions */}
-                        <div className="flex flex-wrap items-center gap-2 pt-2 border-t-2 border-black">
+                        <div className="flex items-center gap-1.5 pt-2 border-t border-black/8">
                           <button
                             type="button"
                             onClick={() =>
@@ -334,9 +318,9 @@ export default function ApplicationsPage() {
                                 )}`
                               )
                             }
-                            className="flex-1 flex items-center justify-center gap-1 border-2 border-black bg-[#00E5FF] px-2 py-1.5 text-[10px] font-black uppercase text-black hover:bg-black hover:text-white transition-colors"
+                            className="flex-1 inline-flex items-center justify-center gap-1 rounded-full bg-[#c4f041] px-2.5 py-1 text-[10px] font-semibold text-black hover:bg-black hover:text-white transition-colors cursor-pointer"
                           >
-                            <Play size={12} strokeWidth={3} /> MOCK
+                            <Play size={10} /> Mock
                           </button>
                           {app.job_url && (
                             <a
@@ -344,18 +328,18 @@ export default function ApplicationsPage() {
                               target="_blank"
                               rel="noreferrer"
                               title="Open Job Link"
-                              className="border-2 border-black bg-white p-1.5 hover:bg-[#EAFF00]"
+                              className="flex h-6 w-6 items-center justify-center rounded-full border border-black/15 text-black/70 hover:bg-black hover:text-white transition-colors"
                             >
-                              <ExternalLink size={12} strokeWidth={3} />
+                              <ExternalLink size={11} />
                             </a>
                           )}
                           <button
                             type="button"
                             onClick={() => void handleDelete(app.id)}
                             title="Delete Application"
-                            className="border-2 border-black bg-white p-1.5 hover:bg-[#FF3366] hover:text-white"
+                            className="flex h-6 w-6 items-center justify-center rounded-full border border-black/15 text-black/70 hover:bg-[#fa8e66] hover:border-transparent transition-colors cursor-pointer"
                           >
-                            <Trash2 size={12} strokeWidth={3} />
+                            <Trash2 size={11} />
                           </button>
                         </div>
                       </div>
@@ -368,62 +352,67 @@ export default function ApplicationsPage() {
         })}
       </div>
 
-      {/* Add Application Modal */}
+      {/* Add Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 backdrop-blur-sm p-4">
           <form
             onSubmit={(e) => void handleAddApplication(e)}
-            className="w-full max-w-lg border-8 border-black bg-white p-6 md:p-8 shadow-[16px_16px_0px_0px_rgba(0,0,0,1)] space-y-5"
+            className="w-full max-w-lg rounded-[32px] bg-white p-7 md:p-8 shadow-[0_24px_80px_rgba(0,0,0,0.16)] border border-black/5 space-y-5"
           >
-            <div className="flex items-center justify-between border-b-4 border-black pb-4">
-              <h2 className="text-2xl font-black uppercase text-black">NEW APPLICATION</h2>
+            <div className="flex items-center justify-between pb-3 border-b border-black/10">
+              <div>
+                <p className="font-hand text-xl text-black/60 leading-none">Add role</p>
+                <h2 className="text-2xl font-semibold tracking-[-0.02em] text-black">
+                  New application
+                </h2>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                className="border-4 border-black bg-[#FF3366] text-white p-1.5"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-black/15 hover:bg-black hover:text-white transition-colors cursor-pointer"
               >
-                <X size={20} strokeWidth={3} />
+                <X size={16} />
               </button>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-3.5">
               <div>
-                <label className="text-xs font-black uppercase text-black">Job Title *</label>
+                <label className="text-[11px] font-mono uppercase text-black/60">Job title *</label>
                 <input
                   required
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
-                  placeholder="E.G. SENIOR FRONTEND ENGINEER"
-                  className="mt-1 w-full border-4 border-black bg-[#FFFBED] px-3 py-2.5 font-bold text-black outline-none focus:bg-[#EAFF00]"
+                  placeholder="Senior Frontend Engineer"
+                  className="mt-1 w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] px-4 py-2.5 text-sm outline-none focus:border-black focus:bg-white"
                 />
               </div>
-              <div className="grid sm:grid-cols-2 gap-4">
+              <div className="grid sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="text-xs font-black uppercase text-black">Company</label>
+                  <label className="text-[11px] font-mono uppercase text-black/60">Company</label>
                   <input
                     value={newCompany}
                     onChange={(e) => setNewCompany(e.target.value)}
-                    placeholder="E.G. ACME CORP"
-                    className="mt-1 w-full border-4 border-black bg-[#FFFBED] px-3 py-2.5 font-bold text-black outline-none focus:bg-[#EAFF00]"
+                    placeholder="Acme Corp"
+                    className="mt-1 w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] px-4 py-2.5 text-sm outline-none focus:border-black focus:bg-white"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-black uppercase text-black">Location</label>
+                  <label className="text-[11px] font-mono uppercase text-black/60">Location</label>
                   <input
                     value={newLocation}
                     onChange={(e) => setNewLocation(e.target.value)}
-                    placeholder="REMOTE"
-                    className="mt-1 w-full border-4 border-black bg-[#FFFBED] px-3 py-2.5 font-bold text-black outline-none focus:bg-[#EAFF00]"
+                    placeholder="Remote"
+                    className="mt-1 w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] px-4 py-2.5 text-sm outline-none focus:border-black focus:bg-white"
                   />
                 </div>
               </div>
-              <div className="grid sm:grid-cols-2 gap-4">
+              <div className="grid sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="text-xs font-black uppercase text-black">Stage</label>
+                  <label className="text-[11px] font-mono uppercase text-black/60">Stage</label>
                   <select
                     value={newStatus}
                     onChange={(e) => setNewStatus(e.target.value as AppStatus)}
-                    className="mt-1 w-full border-4 border-black bg-[#FFFBED] px-3 py-2.5 font-black uppercase text-black outline-none"
+                    className="mt-1 w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] px-4 py-2.5 text-sm outline-none focus:border-black"
                   >
                     {COLUMNS.map((c) => (
                       <option key={c.key} value={c.key}>
@@ -433,33 +422,33 @@ export default function ApplicationsPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs font-black uppercase text-black">Job URL</label>
+                  <label className="text-[11px] font-mono uppercase text-black/60">Job URL</label>
                   <input
                     type="url"
                     value={newUrl}
                     onChange={(e) => setNewUrl(e.target.value)}
                     placeholder="https://..."
-                    className="mt-1 w-full border-4 border-black bg-[#FFFBED] px-3 py-2.5 font-bold text-black outline-none focus:bg-[#EAFF00]"
+                    className="mt-1 w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] px-4 py-2.5 text-sm outline-none focus:border-black focus:bg-white"
                   />
                 </div>
               </div>
               <div>
-                <label className="text-xs font-black uppercase text-black">Notes</label>
+                <label className="text-[11px] font-mono uppercase text-black/60">Notes</label>
                 <textarea
                   rows={3}
                   value={newNotes}
                   onChange={(e) => setNewNotes(e.target.value)}
                   placeholder="Referral contact, salary band, interview dates..."
-                  className="mt-1 w-full border-4 border-black bg-[#FFFBED] px-3 py-2.5 font-bold text-black outline-none focus:bg-[#EAFF00]"
+                  className="mt-1 w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] px-4 py-2.5 text-sm outline-none focus:border-black focus:bg-white"
                 />
               </div>
             </div>
 
             <button
               type="submit"
-              className="w-full border-4 border-black bg-black text-white py-4 text-xl font-black uppercase shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] hover:bg-[#00E5FF] hover:text-black hover:shadow-none hover:translate-x-1 hover:translate-y-1 transition-all"
+              className="w-full rounded-full bg-black py-3.5 text-sm font-semibold text-white hover:bg-[#1e1e1e] transition-colors cursor-pointer"
             >
-              SAVE APPLICATION
+              Save application
             </button>
           </form>
         </div>

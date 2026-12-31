@@ -28,7 +28,6 @@ export default function SettingsPage() {
     type: "success" | "error" | "info";
   } | null>(null);
 
-  // Profile Form
   const [fullName, setFullName] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -37,7 +36,6 @@ export default function SettingsPage() {
   const [avatarUrl, setAvatarUrl] = useState("");
   const [planTier, setPlanTier] = useState("starter");
 
-  // Education State
   const [degree, setDegree] = useState("");
   const [stream, setStream] = useState("");
   const [yearOfGraduation, setYearOfGraduation] = useState("");
@@ -84,13 +82,11 @@ export default function SettingsPage() {
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     if (file.size > 100 * 1024) {
-      setMessage({ text: "ERROR: IMAGE TOO LARGE. MAX 100KB.", type: "error" });
+      setMessage({ text: "Image too large. Max size is 100KB.", type: "error" });
       setTimeout(() => setMessage(null), 3000);
       return;
     }
-
     const reader = new FileReader();
     reader.onloadend = () => {
       setAvatarUrl(reader.result as string);
@@ -103,7 +99,7 @@ export default function SettingsPage() {
     setSaving(true);
     setMessage(null);
 
-    const updates = {
+    const { error } = await supabase.from("profiles").upsert({
       id: userId,
       full_name: fullName,
       date_of_birth: dateOfBirth,
@@ -117,15 +113,12 @@ export default function SettingsPage() {
       linkedin_profile: linkedinProfile,
       resume_text: resumeText,
       updated_at: new Date().toISOString(),
-    };
-
-    const { error } = await supabase.from("profiles").upsert(updates);
+    });
 
     if (error) {
-      console.error("Update Error", error);
-      setMessage({ text: `ERROR: ${error.message}`, type: "error" });
+      setMessage({ text: `Error: ${error.message}`, type: "error" });
     } else {
-      setMessage({ text: "PROFILE UPDATED SUCCESSFULLY!", type: "success" });
+      setMessage({ text: "Profile updated successfully.", type: "success" });
     }
     setSaving(false);
     setTimeout(() => setMessage(null), 3000);
@@ -133,382 +126,333 @@ export default function SettingsPage() {
 
   if (loading) {
     return (
-      <div className="flex h-[calc(100vh-80px)] w-full items-center justify-center bg-[#FFFBED]">
-        <Loader2 className="h-12 w-12 animate-spin text-black" strokeWidth={3} />
+      <div className="flex h-[50vh] w-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-black/50" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-[calc(100vh-80px)] w-full max-w-5xl mx-auto space-y-12">
-      {/* Header Section */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b-8 border-black pb-8 mt-4"
-      >
+    <div className="max-w-4xl mx-auto space-y-8 pb-12">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-black/12">
         <div>
-          <h1 className="text-5xl md:text-7xl font-black text-black tracking-tighter uppercase">
-            ACCOUNT <br />
-            SETTINGS
+          <p className="font-hand text-2xl text-black/65 leading-none mb-1">Preferences</p>
+          <h1 className="text-4xl font-semibold tracking-[-0.03em] text-black">
+            Account settings
           </h1>
         </div>
         <button
+          type="button"
           onClick={() => void updateProfile()}
           disabled={saving}
-          className="flex items-center gap-4 border-8 border-black bg-[#FF3366] px-8 py-4 text-2xl font-black uppercase text-white shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] transition-all hover:-translate-y-1 hover:-translate-x-1 hover:shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-black px-6 py-3 text-sm font-semibold text-white hover:bg-[#1e1e1e] transition-colors disabled:opacity-50 cursor-pointer"
         >
-          {saving ? (
-            <Loader2 size={24} className="animate-spin stroke-[3]" />
-          ) : (
-            <Save size={24} className="stroke-[3]" />
-          )}
-          SAVE DATA
+          {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+          Save changes
         </button>
-      </motion.div>
+      </div>
 
-      {/* Profile Information Card */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="border-8 border-black bg-white shadow-[12px_12px_0px_0px_rgba(0,0,0,1)]"
-      >
-        <div className="bg-[#00E5FF] border-b-8 border-black p-6 flex items-center gap-4">
-          <div className="border-4 border-black bg-white p-2 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-            <UserCircle size={28} className="stroke-[3]" />
-          </div>
-          <h2 className="text-3xl font-black text-black uppercase tracking-tight">
-            PERSONAL INTEL
+      {/* Personal Info */}
+      <div className="rounded-[28px] bg-white p-7 md:p-9 shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5 space-y-7">
+        <div className="flex items-center gap-3 pb-4 border-b border-black/10">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#bce6fa]">
+            <UserCircle size={18} />
+          </span>
+          <h2 className="text-xl font-semibold tracking-[-0.02em] text-black">
+            Personal details
           </h2>
         </div>
 
-        <div className="p-8 space-y-8">
-          <div className="flex flex-col sm:flex-row gap-8 items-center sm:items-start border-b-4 border-black pb-8">
-            <div className="relative group">
-              <div className="h-32 w-32 overflow-hidden border-4 border-black bg-[#EAFF00] shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]">
-                {avatarUrl ? (
-                  <img src={avatarUrl} alt="Avatar" className="h-full w-full object-cover" />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-black">
-                    <Camera size={40} strokeWidth={3} />
-                  </div>
-                )}
-              </div>
-              <label className="absolute bottom-[-10px] right-[-10px] border-4 border-black bg-[#FF3366] p-2 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] cursor-pointer hover:bg-black hover:text-white transition-colors text-white z-10">
-                <Camera size={20} strokeWidth={3} />
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImageUpload}
-                  className="hidden"
-                />
-              </label>
+        <div className="flex flex-col sm:flex-row items-center gap-6">
+          <div className="relative">
+            <div className="h-24 w-24 overflow-hidden rounded-full bg-[#c4f041] border border-black/10">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="Avatar" className="h-full w-full object-cover" />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-black">
+                  <Camera size={28} strokeWidth={1.8} />
+                </div>
+              )}
             </div>
-            <div className="text-center sm:text-left space-y-2">
-              <h3 className="text-2xl font-black uppercase text-black">MUGSHOT</h3>
-              <p className="text-sm font-bold uppercase text-black/60">
-                Upload a professional headshot. Max size 100KB.
-              </p>
-            </div>
+            <label className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-black text-white cursor-pointer hover:bg-[#1e1e1e]">
+              <Camera size={14} />
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleImageUpload}
+                className="hidden"
+              />
+            </label>
+          </div>
+          <div className="text-center sm:text-left">
+            <p className="text-sm font-semibold text-black">Profile photo</p>
+            <p className="text-xs text-black/55 mt-0.5">Optional headshot. Max size 100KB.</p>
+          </div>
+        </div>
+
+        <div className="grid gap-5 md:grid-cols-2">
+          <div>
+            <label className="text-[11px] font-mono uppercase text-black/55">Full name</label>
+            <input
+              type="text"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              className="mt-1.5 w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] px-4 py-3 text-sm outline-none focus:border-black focus:bg-white"
+              placeholder="John Doe"
+            />
           </div>
 
-          <div className="grid gap-8 md:grid-cols-2">
-            <div className="space-y-4">
-              <label className="text-lg font-black uppercase text-black">AGENT NAME</label>
+          <div>
+            <label className="text-[11px] font-mono uppercase text-black/55">Target role</label>
+            <div className="relative mt-1.5">
+              <Briefcase size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-black/45" />
               <input
                 type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="w-full border-4 border-black bg-[#FFFBED] px-4 py-4 text-xl font-bold text-black outline-none transition focus:bg-[#EAFF00] shadow-inner"
-                placeholder="E.G. JOHN DOE"
+                value={targetRole}
+                onChange={(e) => setTargetRole(e.target.value)}
+                className="w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] pl-10 pr-4 py-3 text-sm outline-none focus:border-black focus:bg-white"
+                placeholder="Senior Frontend Engineer"
               />
             </div>
+          </div>
 
-            <div className="space-y-4">
-              <label className="text-lg font-black uppercase text-black">TARGET MISSION</label>
-              <div className="relative">
-                <Briefcase size={20} className="absolute left-4 top-4.5 text-black stroke-[3]" />
-                <input
-                  type="text"
-                  value={targetRole}
-                  onChange={(e) => setTargetRole(e.target.value)}
-                  className="w-full border-4 border-black bg-[#FFFBED] pl-12 pr-4 py-4 text-xl font-bold text-black outline-none transition focus:bg-[#EAFF00] shadow-inner uppercase"
-                  placeholder="E.G. SENIOR DEV"
-                />
-              </div>
-            </div>
+          <div>
+            <label className="text-[11px] font-mono uppercase text-black/55">Date of birth</label>
+            <input
+              type="date"
+              value={dateOfBirth}
+              onChange={(e) => setDateOfBirth(e.target.value)}
+              className="mt-1.5 w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] px-4 py-3 text-sm outline-none focus:border-black focus:bg-white"
+            />
+          </div>
 
-            <div className="space-y-4">
-              <label className="text-lg font-black uppercase text-black">DATE OF BIRTH</label>
+          <div>
+            <label className="text-[11px] font-mono uppercase text-black/55">Phone number</label>
+            <div className="relative mt-1.5">
+              <Phone size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-black/45" />
               <input
-                type="date"
-                value={dateOfBirth}
-                onChange={(e) => setDateOfBirth(e.target.value)}
-                className="w-full border-4 border-black bg-[#FFFBED] px-4 py-4 text-xl font-bold text-black outline-none transition focus:bg-[#EAFF00] shadow-inner"
+                type="tel"
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
+                className="w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] pl-10 pr-4 py-3 text-sm outline-none focus:border-black focus:bg-white"
+                placeholder="+1 234 567 8900"
               />
             </div>
+          </div>
 
-            <div className="space-y-4">
-              <label className="text-lg font-black uppercase text-black">PHONE NUMBER</label>
-              <div className="relative">
-                <Phone size={20} className="absolute left-4 top-4.5 text-black stroke-[3]" />
-                <input
-                  type="tel"
-                  value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
-                  className="w-full border-4 border-black bg-[#FFFBED] pl-12 pr-4 py-4 text-xl font-bold text-black outline-none transition focus:bg-[#EAFF00] shadow-inner"
-                  placeholder="+1 234 567 8900"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-4 md:col-span-2 border-t-4 border-black pt-8">
-              <label className="text-lg font-black uppercase text-black flex items-center justify-between">
-                <span>RESUME UPLOAD (PDF)</span>
-              </label>
-              <div className="flex items-center gap-4 border-4 border-black bg-[#EAFF00] p-4 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                <input
-                  type="file"
-                  accept=".pdf,application/pdf"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-
-                    setMessage({ text: "PARSING RESUME...", type: "info" });
-                    setSaving(true);
-
-                    const formData = new FormData();
-                    formData.append("file", file);
-
-                    try {
-                      const {
-                        data: { session },
-                      } = await supabase.auth.getSession();
-                      const headers: Record<string, string> = {};
-                      if (session?.access_token) {
-                        headers.Authorization = `Bearer ${session.access_token}`;
-                      }
-
-                      const res = await fetch(`${API_BASE}/api/parse-resume`, {
-                        method: "POST",
-                        headers,
-                        body: formData,
-                      });
-
-                      if (!res.ok) throw new Error(`Parsing failed (${res.status})`);
-
-                      const data = await res.json();
-                      if (data.text) {
-                        setResumeText(data.text);
-                        setMessage({
-                          text: "RESUME EXTRACTED! REMEMBER TO SAVE.",
-                          type: "success",
-                        });
-                      }
-                    } catch (err) {
-                      console.error(err);
-                      setMessage({ text: "ERROR PARSING RESUME.", type: "error" });
-                    } finally {
-                      setSaving(false);
-                      setTimeout(() => setMessage(null), 3000);
+          <div className="md:col-span-2 pt-3 border-t border-black/10">
+            <label className="text-[11px] font-mono uppercase text-black/55">Resume PDF upload</label>
+            <div className="mt-2 rounded-[16px] bg-[#e2f298] p-4">
+              <input
+                type="file"
+                accept=".pdf,application/pdf"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setMessage({ text: "Parsing resume...", type: "info" });
+                  setSaving(true);
+                  const formData = new FormData();
+                  formData.append("file", file);
+                  try {
+                    const {
+                      data: { session },
+                    } = await supabase.auth.getSession();
+                    const headers: Record<string, string> = {};
+                    if (session?.access_token) {
+                      headers.Authorization = `Bearer ${session.access_token}`;
                     }
-                  }}
-                  className="w-full text-lg font-bold text-black file:mr-4 file:py-2 file:px-4 file:border-4 file:border-black file:text-sm file:font-black file:uppercase file:bg-white file:text-black hover:file:bg-black hover:file:text-white transition-all cursor-pointer"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-4 md:col-span-2">
-              <label className="text-lg font-black uppercase text-black">
-                EXTRACTED RESUME DATA
-              </label>
-              <textarea
-                value={resumeText}
-                onChange={(e) => setResumeText(e.target.value)}
-                className="h-64 w-full border-4 border-black bg-[#FFFBED] px-4 py-4 text-sm font-bold text-black outline-none transition focus:bg-white shadow-inner resize-y uppercase font-mono"
-                placeholder="PASTE YOUR RAW RESUME DATA HERE OR UPLOAD A PDF..."
+                    const res = await fetch(`${API_BASE}/api/parse-resume`, {
+                      method: "POST",
+                      headers,
+                      body: formData,
+                    });
+                    if (!res.ok) throw new Error(`Parsing failed (${res.status})`);
+                    const data = await res.json();
+                    if (data.text) {
+                      setResumeText(data.text);
+                      setMessage({ text: "Resume extracted. Remember to save.", type: "success" });
+                    }
+                  } catch (err) {
+                    console.error(err);
+                    setMessage({ text: "Error parsing resume.", type: "error" });
+                  } finally {
+                    setSaving(false);
+                    setTimeout(() => setMessage(null), 3000);
+                  }
+                }}
+                className="w-full text-xs font-medium text-black file:mr-4 file:rounded-full file:border-0 file:bg-black file:px-4 file:py-2 file:text-xs file:font-semibold file:text-white cursor-pointer"
               />
-              <p className="text-xs font-bold uppercase text-black/60 bg-[#EAFF00] p-2 border-2 border-black inline-block">
-                THIS DATA DRIVES THE AI TAILORING SYSTEM.
-              </p>
             </div>
+          </div>
+
+          <div className="md:col-span-2">
+            <label className="text-[11px] font-mono uppercase text-black/55">
+              Extracted resume text
+            </label>
+            <textarea
+              value={resumeText}
+              onChange={(e) => setResumeText(e.target.value)}
+              className="mt-1.5 h-56 w-full rounded-[16px] border border-black/15 bg-[#f7f7f5] p-4 text-xs font-mono text-black outline-none focus:border-black focus:bg-white resize-y"
+              placeholder="Paste your raw resume text here or upload a PDF..."
+            />
           </div>
         </div>
-      </motion.div>
+      </div>
 
-      {/* Education Section */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        className="border-8 border-black bg-white shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] mb-12"
-      >
-        <div className="bg-[#EAFF00] border-b-8 border-black p-6 flex items-center gap-4">
-          <div className="border-4 border-black bg-white p-2 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-            <GraduationCap size={28} className="stroke-[3]" />
-          </div>
-          <h2 className="text-3xl font-black text-black uppercase tracking-tight">
-            ACADEMICS &amp; COMMS
+      {/* Education */}
+      <div className="rounded-[28px] bg-white p-7 md:p-9 shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5 space-y-6">
+        <div className="flex items-center gap-3 pb-4 border-b border-black/10">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#e2f298]">
+            <GraduationCap size={18} />
+          </span>
+          <h2 className="text-xl font-semibold tracking-[-0.02em] text-black">
+            Education &amp; links
           </h2>
         </div>
 
-        <div className="p-8 grid gap-8 md:grid-cols-2">
-          <div className="space-y-4">
-            <label className="text-lg font-black uppercase text-black">RANK / DEGREE</label>
+        <div className="grid gap-5 md:grid-cols-2">
+          <div>
+            <label className="text-[11px] font-mono uppercase text-black/55">Degree</label>
             <select
               value={degree}
               onChange={(e) => setDegree(e.target.value)}
-              className="w-full border-4 border-black bg-[#FFFBED] px-4 py-4 text-xl font-bold text-black outline-none transition focus:bg-white shadow-inner uppercase appearance-none"
+              className="mt-1.5 w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] px-4 py-3 text-sm outline-none focus:border-black"
             >
-              <option value="">SELECT DEGREE...</option>
-              <option value="High School">HIGH SCHOOL</option>
-              <option value="Bachelors">BACHELORS</option>
-              <option value="Masters">MASTERS</option>
-              <option value="PhD">PHD</option>
+              <option value="">Select degree...</option>
+              <option value="High School">High School</option>
+              <option value="Bachelors">Bachelors</option>
+              <option value="Masters">Masters</option>
+              <option value="PhD">PhD</option>
             </select>
           </div>
-
-          <div className="space-y-4">
-            <label className="text-lg font-black uppercase text-black">SPECIALIZATION</label>
+          <div>
+            <label className="text-[11px] font-mono uppercase text-black/55">Specialization</label>
             <input
               type="text"
               value={stream}
               onChange={(e) => setStream(e.target.value)}
-              className="w-full border-4 border-black bg-[#FFFBED] px-4 py-4 text-xl font-bold text-black outline-none transition focus:bg-white shadow-inner uppercase"
-              placeholder="E.G. COMPUTER SCIENCE"
+              className="mt-1.5 w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] px-4 py-3 text-sm outline-none focus:border-black focus:bg-white"
+              placeholder="Computer Science"
             />
           </div>
-
-          <div className="space-y-4">
-            <label className="text-lg font-black uppercase text-black">GRAD YEAR</label>
+          <div>
+            <label className="text-[11px] font-mono uppercase text-black/55">Graduation year</label>
             <input
               type="text"
               value={yearOfGraduation}
               onChange={(e) => setYearOfGraduation(e.target.value)}
-              className="w-full border-4 border-black bg-[#FFFBED] px-4 py-4 text-xl font-bold text-black outline-none transition focus:bg-white shadow-inner uppercase"
-              placeholder="E.G. 2024"
+              className="mt-1.5 w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] px-4 py-3 text-sm outline-none focus:border-black focus:bg-white"
+              placeholder="2025"
             />
           </div>
-
-          <div className="space-y-4">
-            <label className="text-lg font-black uppercase text-black">INSTITUTION</label>
+          <div>
+            <label className="text-[11px] font-mono uppercase text-black/55">Institution</label>
             <input
               type="text"
               value={college}
               onChange={(e) => setCollege(e.target.value)}
-              className="w-full border-4 border-black bg-[#FFFBED] px-4 py-4 text-xl font-bold text-black outline-none transition focus:bg-white shadow-inner uppercase"
-              placeholder="E.G. MIT"
+              className="mt-1.5 w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] px-4 py-3 text-sm outline-none focus:border-black focus:bg-white"
+              placeholder="MIT"
             />
           </div>
-
-          <div className="space-y-4 md:col-span-2">
-            <label className="text-lg font-black uppercase text-black">LINKEDIN UPLINK</label>
-            <div className="relative">
-              <LinkIcon size={20} className="absolute left-4 top-4.5 text-black stroke-[3]" />
+          <div className="md:col-span-2">
+            <label className="text-[11px] font-mono uppercase text-black/55">LinkedIn URL</label>
+            <div className="relative mt-1.5">
+              <LinkIcon size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-black/45" />
               <input
                 type="text"
                 value={linkedinProfile}
                 onChange={(e) => setLinkedinProfile(e.target.value)}
-                className="w-full border-4 border-black bg-[#FFFBED] pl-12 pr-4 py-4 text-xl font-bold text-black outline-none transition focus:bg-white shadow-inner uppercase"
-                placeholder="HTTPS://LINKEDIN.COM/IN/USERNAME"
+                className="w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] pl-10 pr-4 py-3 text-sm outline-none focus:border-black focus:bg-white"
+                placeholder="https://linkedin.com/in/username"
               />
             </div>
           </div>
         </div>
-      </motion.div>
+      </div>
 
-      {/* Plan & Billing Section */}
-      <motion.div
+      {/* Plan & Billing */}
+      <div
         id="billing"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.25 }}
-        className="border-8 border-black bg-white shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] mb-12 scroll-mt-24"
+        className="rounded-[28px] bg-white p-7 md:p-9 shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5 space-y-6 scroll-mt-24"
       >
-        <div className="bg-[#7B61FF] border-b-8 border-black p-6 flex items-center justify-between gap-4 flex-wrap">
-          <div className="flex items-center gap-4">
-            <div className="border-4 border-black bg-white p-2 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-              <ShieldCheck size={28} className="stroke-[3] text-black" />
-            </div>
-            <h2 className="text-3xl font-black text-white uppercase tracking-tight">
-              PLAN &amp; BILLING
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-black/10">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#c4f041]">
+              <ShieldCheck size={18} />
+            </span>
+            <h2 className="text-xl font-semibold tracking-[-0.02em] text-black">
+              Plan &amp; billing
             </h2>
           </div>
-          <span className="border-4 border-black bg-[#EAFF00] px-4 py-1 text-sm font-black uppercase text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-            {planTier.toLowerCase() === "pro" ? "PRO — AI INTERVIEWER" : "STARTER — FREE FOREVER"}
+          <span className="rounded-full border border-black/20 bg-[#f7f7f5] px-3 py-1 text-[10px] font-mono uppercase">
+            {planTier.toLowerCase() === "pro" ? "Pro · AI Interviewer" : "Starter · Free forever"}
           </span>
         </div>
 
-        <div className="p-8 grid gap-8 md:grid-cols-2">
-          <div className="border-4 border-black bg-[#FFFBED] p-6 space-y-3">
-            <h3 className="text-xl font-black uppercase text-black">FREE FOREVER CORE SUITE</h3>
-            <ul className="space-y-2 text-sm font-bold uppercase text-black/80">
-              <li className="flex items-center gap-2"><Check size={16} strokeWidth={3} /> Unlimited ATS Diagnostics &amp; Roasts</li>
-              <li className="flex items-center gap-2"><Check size={16} strokeWidth={3} /> Unlimited Resume Tailoring &amp; PDF</li>
-              <li className="flex items-center gap-2"><Check size={16} strokeWidth={3} /> Job Search + Kanban App Tracker</li>
-              <li className="flex items-center gap-2"><Check size={16} strokeWidth={3} /> Unlimited 5-Stage Rubric Mode</li>
-              <li className="flex items-center gap-2"><Check size={16} strokeWidth={3} /> 1 Free Live AI Mock Interview Trial</li>
+        <div className="grid gap-5 md:grid-cols-2">
+          <div className="rounded-[20px] bg-[#f7f7f5] p-6 space-y-3">
+            <h3 className="text-base font-semibold text-black">Free forever core suite</h3>
+            <ul className="space-y-2 text-xs text-black/75">
+              <li className="flex items-center gap-2"><Check size={14} /> Unlimited ATS diagnostics &amp; roasts</li>
+              <li className="flex items-center gap-2"><Check size={14} /> Unlimited resume tailoring &amp; PDF</li>
+              <li className="flex items-center gap-2"><Check size={14} /> Job search + Kanban app tracker</li>
+              <li className="flex items-center gap-2"><Check size={14} /> Unlimited 5-stage rubric mode</li>
+              <li className="flex items-center gap-2"><Check size={14} /> 1 free Live AI mock interview trial</li>
             </ul>
           </div>
 
-          <div className="border-4 border-black bg-[#EAFF00] p-6 flex flex-col justify-between gap-6">
+          <div className="rounded-[20px] bg-[#c4f041] p-6 flex flex-col justify-between gap-5">
             <div className="space-y-3">
-              <h3 className="text-xl font-black uppercase text-black">PRO — $29/MO</h3>
-              <ul className="space-y-2 text-sm font-bold uppercase text-black">
-                <li className="flex items-center gap-2"><Check size={16} strokeWidth={3} /> Unlimited Live AI Mock Interviews</li>
-                <li className="flex items-center gap-2"><Check size={16} strokeWidth={3} /> Adaptive AI Follow-Up Questioning</li>
-                <li className="flex items-center gap-2"><Check size={16} strokeWidth={3} /> Deep AI-Graded Post-Mortem Reports</li>
-                <li className="flex items-center gap-2"><Check size={16} strokeWidth={3} /> Priority Fast-Lane AI Routing</li>
+              <h3 className="text-base font-semibold text-black">Pro — $29/mo</h3>
+              <ul className="space-y-2 text-xs text-black/85">
+                <li className="flex items-center gap-2"><Check size={14} /> Unlimited Live AI mock interviews</li>
+                <li className="flex items-center gap-2"><Check size={14} /> Adaptive AI follow-up questioning</li>
+                <li className="flex items-center gap-2"><Check size={14} /> Deep AI-graded post-mortem reports</li>
+                <li className="flex items-center gap-2"><Check size={14} /> Priority fast-lane AI routing</li>
               </ul>
             </div>
 
             {planTier.toLowerCase() === "pro" ? (
-              <div className="border-4 border-black bg-[#00E5FF] py-3 text-center text-base font-black uppercase text-black">
-                PRO PLAN ACTIVE
+              <div className="rounded-full bg-black text-white py-2.5 text-center text-xs font-semibold">
+                Pro plan active
               </div>
             ) : (
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMessage({
-                      text: "STRIPE CHECKOUT NOT WIRED YET — SET profiles.plan_tier='pro' TO ENABLE.",
-                      type: "info",
-                    });
-                    setTimeout(() => setMessage(null), 4000);
-                  }}
-                  className="w-full border-4 border-black bg-[#FF3366] text-white py-3.5 text-base font-black uppercase shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] hover:bg-black hover:shadow-none hover:translate-x-1 hover:translate-y-1 transition-all"
-                >
-                  UPGRADE TO PRO
-                </button>
-                <p className="text-[11px] font-bold uppercase text-black/70 text-center">
-                  Connect Stripe Checkout &amp; webhook to activate billing automatically.
-                </p>
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setMessage({
+                    text: "Stripe checkout not wired yet — set profiles.plan_tier='pro' to enable.",
+                    type: "info",
+                  });
+                  setTimeout(() => setMessage(null), 4000);
+                }}
+                className="w-full rounded-full bg-black text-white py-3 text-xs font-semibold hover:bg-[#1e1e1e] transition-colors cursor-pointer"
+              >
+                Upgrade to Pro
+              </button>
             )}
           </div>
         </div>
-      </motion.div>
+      </div>
 
-      {/* Notification Toast */}
+      {/* Toast */}
       {message && (
         <motion.div
-          initial={{ opacity: 0, y: 50, scale: 0.9 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 20 }}
-          className={`fixed bottom-8 right-8 z-50 flex items-center gap-4 border-8 border-black p-6 shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] uppercase font-black text-xl ${
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-full px-5 py-3 shadow-[0_12px_40px_rgba(0,0,0,0.14)] text-xs font-semibold ${
             message.type === "success"
-              ? "bg-[#EAFF00] text-black"
+              ? "bg-[#c4f041] text-black"
               : message.type === "error"
-                ? "bg-[#FF3366] text-white"
-                : "bg-[#00E5FF] text-black"
+                ? "bg-[#fa8e66] text-black"
+                : "bg-black text-white"
           }`}
         >
-          {message.type === "success" && <div className="h-4 w-4 bg-black" />}
-          {message.type === "error" && <AlertTriangle size={24} className="stroke-[3]" />}
-          {message.type === "info" && <Loader2 size={24} className="animate-spin stroke-[3]" />}
-          <p>{message.text}</p>
+          {message.type === "error" && <AlertTriangle size={15} />}
+          {message.type === "info" && <Loader2 size={15} className="animate-spin" />}
+          <span>{message.text}</span>
         </motion.div>
       )}
     </div>

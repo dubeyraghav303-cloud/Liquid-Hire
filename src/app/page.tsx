@@ -2,442 +2,637 @@
 
 import Link from "next/link";
 import LandingNavbar from "@/components/LandingNavbar";
+import LoopsiiButton from "@/components/LoopsiiButton";
 import { motion } from "framer-motion";
-import { useRef, useState } from "react";
-import { ArrowRight, Bot, Target, Zap, Sparkles, Flame, Search, FileText, Check, ChevronDown } from "lucide-react";
+import { useState } from "react";
+import { ArrowUpRight, ChevronDown, Mic, FileText, Flame, Kanban, Gauge, Search } from "lucide-react";
 
-const highlightCards = [
-  { title: "Mock Interviews", subtitle: "Real-time AI Feedback", value: "99%" },
-  { title: "Resume Roasts", subtitle: "Brutal Honesty", value: "100%" },
+const highlights = [
+  {
+    num: "1/3",
+    title: "Track every application in one place",
+    desc: "Save roles from live search, tailor your resume against the exact job description, and move every opportunity across a clean Kanban pipeline.",
+    bullets: [
+      "6-stage Kanban CRM (Saved → Offer)",
+      "ATS score badges per opportunity",
+      "Inline recruiter notes & job links",
+      "1-click mock practice for any role",
+    ],
+    bg: "bg-[#c4f041]",
+    preview: (
+      <div className="w-full rounded-[20px] bg-[#f7f7f5] p-5 border border-black/5">
+        <p className="text-xs font-medium text-black/50 mb-4">Pipeline</p>
+        <div className="grid grid-cols-3 gap-2.5">
+          {[
+            { label: "Saved", color: "bg-[#9ec3d5]", item: "Stripe · SWE" },
+            { label: "Tailored", color: "bg-[#c4f041]", item: "Linear · FE" },
+            { label: "Interview", color: "bg-[#fa8e66]", item: "Vercel · FS" },
+          ].map((col) => (
+            <div key={col.label} className="space-y-2">
+              <div className={`${col.color} rounded-lg px-2 py-1 text-[10px] font-semibold text-black`}>
+                {col.label}
+              </div>
+              <div className="rounded-xl bg-white p-2.5 border border-black/5 shadow-sm">
+                <p className="text-[10px] font-semibold text-black">{col.item}</p>
+                <span className="mt-1.5 inline-block rounded-full bg-[#e2f298] px-1.5 py-0.5 text-[9px] font-mono text-black">
+                  ATS 86
+                </span>
+              </div>
+              <div className="rounded-xl bg-white/70 h-12 border border-black/5" />
+            </div>
+          ))}
+        </div>
+      </div>
+    ),
+  },
+  {
+    num: "2/3",
+    title: "Practice like it's the final round",
+    desc: "Structured 5-stage interviews covering Intro, Resume Deep-Dive, Technical, Behavioral STAR, and Wrap-Up — with live speaking telemetry.",
+    bullets: [
+      "Real-time WPM pace & filler detection",
+      "Client-side MediaPipe proctoring",
+      "Tab-switch integrity score (0–100)",
+      "Unlimited 5-stage rubric mode free",
+    ],
+    bg: "bg-[#fa8e66]",
+    preview: (
+      <div className="w-full rounded-[20px] bg-[#f7f7f5] p-5 border border-black/5 space-y-4">
+        <div className="flex items-center justify-between">
+          <span className="rounded-full border border-black/20 bg-white px-2.5 py-0.5 text-[10px] font-mono uppercase">
+            Stage 3/5 · Technical
+          </span>
+          <span className="text-[10px] font-mono text-black/60">09:42 LEFT</span>
+        </div>
+        <div className="h-2 w-full rounded-full bg-black/10 overflow-hidden">
+          <div className="h-full w-3/5 rounded-full bg-black" />
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          <div className="rounded-xl bg-white p-3 border border-black/5">
+            <p className="text-[9px] font-mono text-black/50 uppercase">Pace</p>
+            <p className="text-lg font-semibold text-black">138</p>
+          </div>
+          <div className="rounded-xl bg-[#e2f298] p-3 border border-black/5">
+            <p className="text-[9px] font-mono text-black/50 uppercase">Fillers</p>
+            <p className="text-lg font-semibold text-black">2</p>
+          </div>
+          <div className="rounded-xl bg-[#bce6fa] p-3 border border-black/5">
+            <p className="text-[9px] font-mono text-black/50 uppercase">Integrity</p>
+            <p className="text-lg font-semibold text-black">95%</p>
+          </div>
+        </div>
+      </div>
+    ),
+  },
+  {
+    num: "3/3",
+    title: "Deterministic ATS insights, zero fluff",
+    desc: "Instant keyword coverage, quantified metric checks, passive phrase detection, and roast score diffs — works cleanly even without burning API credits.",
+    bullets: [
+      "100+ curated skill taxonomy matching",
+      "Before vs. after tailoring ATS delta",
+      "Roast score history across revisions",
+      "PII redacted before AI processing",
+    ],
+    bg: "bg-[#bce6fa]",
+    preview: (
+      <div className="w-full rounded-[20px] bg-[#f7f7f5] p-5 border border-black/5 space-y-3">
+        <div className="flex items-end justify-between">
+          <div>
+            <p className="text-[10px] font-mono uppercase text-black/50">ATS Match Score</p>
+            <p className="text-4xl font-semibold tracking-tight text-black">84/100</p>
+          </div>
+          <span className="rounded-full bg-[#c4f041] px-2.5 py-1 text-[10px] font-semibold text-black">
+            +22 pts
+          </span>
+        </div>
+        <div className="flex flex-wrap gap-1.5 pt-2">
+          {["TypeScript", "React", "PostgreSQL", "Next.js"].map((k) => (
+            <span key={k} className="rounded-full bg-[#bce6fa] px-2.5 py-0.5 text-[10px] font-medium text-black">
+              {k}
+            </span>
+          ))}
+          {["Kubernetes"].map((k) => (
+            <span key={k} className="rounded-full bg-[#fa8e66] px-2.5 py-0.5 text-[10px] font-medium text-black">
+              {k}
+            </span>
+          ))}
+        </div>
+      </div>
+    ),
+  },
 ];
 
-const perks = [
-  { icon: Bot, label: "Live AI", detail: "Tough human recruiter." },
-  { icon: Flame, label: "Brutal Roast", detail: "Unfiltered, harsh feedback." },
-  { icon: FileText, label: "Tailor", detail: "Align with any JD." },
+const featureCards = [
+  {
+    title: "ATS Diagnostics",
+    desc: "Instant deterministic keyword coverage & structure checks.",
+    bg: "bg-[#bce6fa]",
+    icon: Gauge,
+    glyph: "circles",
+  },
+  {
+    title: "Resume Roast",
+    desc: "Unfiltered feedback grounded in real linter metrics.",
+    bg: "bg-[#fa8e66]",
+    icon: Flame,
+    glyph: "arc",
+  },
+  {
+    title: "Resume Tailor",
+    desc: "Rewrite bullets for any JD with live score deltas.",
+    bg: "bg-[#e2f298]",
+    icon: FileText,
+    glyph: "bars",
+  },
+  {
+    title: "Job Search",
+    desc: "Discover active roles with optional internship filtering.",
+    bg: "bg-[#9ec3d5]",
+    icon: Search,
+    glyph: "star",
+  },
+  {
+    title: "Kanban Tracker",
+    desc: "Save, annotate, and advance applications through offer.",
+    bg: "bg-[#aac2aa]",
+    icon: Kanban,
+    glyph: "grid",
+  },
+  {
+    title: "Live AI Interviewer",
+    desc: "Adaptive voice mock interviews & deep AI post-mortems.",
+    bg: "bg-[#f3bd77]",
+    icon: Mic,
+    glyph: "ring",
+  },
 ];
 
 const faqs = [
-  { q: "HOW REALISTIC IS THE AI INTERVIEW?", a: "Extremely. Our AI dynamically adjusts its questioning based on your resume and your real-time verbal answers, mimicking a tough human recruiter." },
-  { q: "IS THE RESUME ROAST REALLY THAT BRUTAL?", a: "Yes. We don't sugarcoat. The AI will point out weak bullet points, buzzword fluff, and exactly why your resume might be getting rejected." },
-  { q: "CAN I TAILOR MY RESUME FOR MULTIPLE JOBS?", a: "Absolutely. You can paste any job description and Authin will instantly restructure your resume to highlight the most relevant skills and experiences." },
-  { q: "IS AUTHIN FREE TO USE?", a: "Yes! ATS diagnostics, resume roasts, resume tailoring, job search, Kanban application tracking, and 5-stage rubric mock interviews are free forever. Starter also includes 1 free Live AI Mock Interview; Pro unlocks unlimited adaptive Live AI Mock Interviews and deep AI-graded post-mortems." },
+  {
+    q: "Is Authin free to use?",
+    a: "Yes. ATS diagnostics, resume roasts, resume tailoring with PDF export, job search, Kanban application tracking, and 5-stage rubric mock interviews are free forever. Starter also includes 1 free Live AI Mock Interview; Pro unlocks unlimited adaptive Live AI Mock Interviews and deep AI-graded post-mortems.",
+  },
+  {
+    q: "How realistic is the mock interview?",
+    a: "Each interview walks through 5 structured stages — Intro, Resume Deep-Dive, Technical, Behavioral (STAR), and Wrap-Up — tracking real-time speaking pace (WPM), filler words, tab switches, and client-side proctoring.",
+  },
+  {
+    q: "Is my webcam or resume data kept private?",
+    a: "Webcam video, audio analysis, and MediaPipe proctoring run entirely inside your browser. Nothing is recorded or uploaded. Emails and phone numbers are scrubbed automatically before resume text is sent to AI providers.",
+  },
+  {
+    q: "Can I tailor my resume for multiple jobs?",
+    a: "Yes. Paste or pick any job listing from Job Search to see matched and missing keywords immediately, stream tailored experience bullets, copy an intro email snippet, export a clean PDF, and save it straight to your tracker.",
+  },
 ];
 
+function FeatureGlyph({ kind }: { kind: string }) {
+  if (kind === "circles") {
+    return (
+      <div className="flex items-end gap-1 opacity-85">
+        <span className="h-11 w-11 rounded-full bg-black/80" />
+        <span className="h-11 w-7 rounded-full bg-black/80" />
+        <span className="h-11 w-5 rounded-full bg-black/80" />
+        <span className="h-11 w-3 rounded-full bg-black/80" />
+      </div>
+    );
+  }
+  if (kind === "arc") {
+    return (
+      <div className="h-12 w-24 rounded-t-full border-[14px] border-b-0 border-black/80 opacity-85" />
+    );
+  }
+  if (kind === "bars") {
+    return (
+      <div className="flex items-end gap-2 opacity-85">
+        <span className="h-6 w-5 rounded-sm bg-black/80" />
+        <span className="h-10 w-5 rounded-sm bg-black/80" />
+        <span className="h-14 w-5 rounded-sm bg-black/80" />
+        <span className="h-9 w-5 rounded-sm bg-black/80" />
+      </div>
+    );
+  }
+  if (kind === "star") {
+    return (
+      <svg viewBox="0 0 64 64" className="h-14 w-14 text-black/80" fill="currentColor">
+        <rect x="27" y="4" width="10" height="56" rx="2" />
+        <rect x="4" y="27" width="56" height="10" rx="2" />
+        <rect x="27" y="4" width="10" height="56" rx="2" transform="rotate(45 32 32)" />
+        <rect x="27" y="4" width="10" height="56" rx="2" transform="rotate(-45 32 32)" />
+      </svg>
+    );
+  }
+  if (kind === "grid") {
+    return (
+      <div className="grid grid-cols-3 gap-1.5 opacity-85">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <span key={i} className={`h-5 w-5 ${i % 2 === 0 ? "rounded-full" : "rounded-sm"} bg-black/80`} />
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div className="h-14 w-14 rounded-full border-[12px] border-black/80 opacity-85" />
+  );
+}
+
 export default function Home() {
-  const containerRef = useRef<HTMLDivElement>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   return (
-    <div ref={containerRef} className="relative min-h-screen overflow-hidden font-sans bg-[#FFFBED] text-black scroll-smooth selection:bg-[#FF3366] selection:text-white">
-      {/* Brutalist Grid Background */}
-      <div className="pointer-events-none absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(#000 2px, transparent 2px)', backgroundSize: '40px 40px' }} />
+    <div className="relative min-h-screen bg-[#f0f0f0] text-black selection:bg-[#c4f041] selection:text-black overflow-x-clip">
+      <LandingNavbar />
 
-      <div className="relative mx-auto flex max-w-7xl flex-col gap-12 px-6 pb-24 pt-10 md:pt-14">
-        <LandingNavbar />
-
-        {/* HERO SECTION */}
-        <section className="grid gap-16 lg:grid-cols-[1.2fr_0.8fr] lg:items-center mt-8 lg:mt-12 pt-8">
-          {/* Left Column: Text & CTA */}
-          <motion.div 
-            initial={{ opacity: 0, x: -50 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-            className="space-y-10 relative z-10"
+      {/* HERO SECTION */}
+      <section className="mx-auto max-w-[1280px] px-5 md:px-10 pt-28 md:pt-36">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 pb-10">
+          <motion.h1
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, ease: "easeOut" }}
+            className="text-5xl sm:text-6xl md:text-7xl lg:text-[5.5rem] font-semibold tracking-[-0.035em] leading-[0.98] text-black max-w-3xl"
           >
-            <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2, duration: 0.5 }}
-              className="inline-flex items-center gap-2 border-4 border-black bg-[#EAFF00] px-4 py-2 text-sm font-bold uppercase tracking-widest text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
-            >
-              <Sparkles className="h-5 w-5" />
-              The Career Cheat Code
-            </motion.div>
-            
-            <div className="space-y-6">
-              <motion.h1 
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3, duration: 0.6 }}
-                className="text-5xl font-black uppercase leading-[0.9] text-black md:text-7xl lg:text-[6rem] tracking-tighter"
+            One app for
+            <br />
+            your next offer
+          </motion.h1>
+
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.1, ease: "easeOut" }}
+            className="max-w-sm space-y-5"
+          >
+            <p className="text-base md:text-lg font-medium leading-snug text-black/80 tracking-[-0.01em]">
+              The all-in-one career instrument. Deterministic ATS diagnostics,
+              brutal resume roasts, job tracking, and 5-stage mock interviews — connected.
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <LoopsiiButton href="/login">Start free now</LoopsiiButton>
+              <Link
+                href="/roast"
+                className="inline-flex h-10.5 items-center rounded-full border border-black/25 bg-transparent px-5 text-sm font-medium text-black hover:bg-black hover:text-white transition-colors"
               >
-                DOMINATE YOUR NEXT <span className="text-[#FF3366] mix-blend-multiply underline md:decoration-8 decoration-4 decoration-[#00E5FF]">INTERVIEW</span>
-              </motion.h1>
-              <motion.p 
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4, duration: 0.6 }}
-                className="max-w-xl text-xl font-bold text-black/80 md:text-2xl border-l-8 border-[#FF3366] pl-6"
-              >
-                Stop failing. Practice with our brutal AI recruiter, get your resume roasted, and perfectly tailor your application for any job. FAST.
-              </motion.p>
+                Roast my resume
+              </Link>
             </div>
-            
-            <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5, duration: 0.6 }}
-              className="flex flex-wrap items-center gap-6"
+          </motion.div>
+        </div>
+
+        {/* BAUHAUS GEOMETRIC MOSAIC BAND */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.15 }}
+          className="relative border-t border-b border-black/15 py-10 md:py-14"
+        >
+          {/* Corner Labels & Vertex Dots */}
+          <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.08em] text-black/65 mb-3">
+            <span className="flex items-center gap-2">
+              <span className="loopsii-dot" /> ATS Scoring
+            </span>
+            <span className="flex items-center gap-2">
+              Mock Interviews <span className="loopsii-dot" />
+            </span>
+          </div>
+
+          <div className="relative border border-black/12 bg-white/40 p-2 sm:p-3">
+            <span className="loopsii-dot absolute -top-[3px] -left-[3px]" />
+            <span className="loopsii-dot absolute -top-[3px] -right-[3px]" />
+            <span className="loopsii-dot absolute -bottom-[3px] -left-[3px]" />
+            <span className="loopsii-dot absolute -bottom-[3px] -right-[3px]" />
+
+            <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-0 overflow-hidden">
+              {/* Row 1 */}
+              <div className="aspect-square bg-[#bce6fa] rounded-br-full" />
+              <div className="aspect-square bg-[#aac2aa] rounded-full" />
+              <div className="aspect-square flex items-center justify-center"><div className="w-3/4 h-3/4 rotate-45 bg-[#c4f041]" /></div>
+              <div className="aspect-square bg-[#f0f0f0]" />
+              <div className="aspect-square bg-[#bce6fa] rounded-tl-full" />
+              <div className="hidden sm:block aspect-square bg-[#aac2aa]" />
+              <div className="hidden sm:block aspect-square bg-[#c4f041] rounded-tr-full" />
+              <div className="hidden sm:flex aspect-square items-center justify-center"><div className="w-3/4 h-3/4 rotate-45 bg-[#fa8e66]" /></div>
+              <div className="hidden md:block aspect-square bg-[#aac2aa] rounded-br-full" />
+              <div className="hidden md:block aspect-square bg-[#9ec3d5]" style={{ clipPath: "polygon(0 0, 0% 100%, 100% 100%)" }} />
+
+              {/* Row 2 */}
+              <div className="aspect-square bg-[#f3bd77]" />
+              <div className="aspect-square bg-[#c4f041]" />
+              <div className="aspect-square bg-[#fa8e66]" />
+              <div className="aspect-square bg-[#fa8e66]" />
+              <div className="aspect-square bg-[#fa8e66] rounded-full flex items-center justify-center text-black font-bold text-2xl">
+                <span className="font-hand text-3xl leading-none">A</span>
+              </div>
+              <div className="hidden sm:block aspect-square bg-[#bce6fa]" />
+              <div className="hidden sm:block aspect-square bg-[#aac2aa] rounded-br-full" />
+              <div className="hidden sm:block aspect-square bg-[#c4f041]" />
+              <div className="hidden md:block aspect-square bg-[#f3bd77]" />
+              <div className="hidden md:flex aspect-square items-center justify-center"><div className="w-3/4 h-3/4 rotate-45 bg-[#e2f298]" /></div>
+
+              {/* Row 3 */}
+              <div className="aspect-square bg-[#aac2aa]" />
+              <div className="aspect-square flex items-center justify-center"><div className="w-3/4 h-3/4 rotate-45 bg-[#e2f298]" /></div>
+              <div className="aspect-square bg-[#f3bd77] rounded-t-full" />
+              <div className="aspect-square bg-[#aac2aa]" />
+              <div className="aspect-square bg-[#f0f0f0]" />
+              <div className="hidden sm:flex aspect-square items-center justify-center"><div className="w-3/4 h-3/4 rotate-45 bg-[#aac2aa]" /></div>
+              <div className="hidden sm:block aspect-square bg-[#e2f298] rounded-bl-full" />
+              <div className="hidden sm:block aspect-square bg-[#bce6fa]" />
+              <div className="hidden md:block aspect-square bg-[#f0f0f0]" />
+              <div className="hidden md:block aspect-square bg-[#c4f041]" />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.08em] text-black/65 mt-3">
+            <span className="flex items-center gap-2">
+              <span className="loopsii-dot" /> Resume Roast
+            </span>
+            <span className="flex items-center gap-2">
+              Kanban CRM <span className="loopsii-dot" />
+            </span>
+          </div>
+        </motion.div>
+      </section>
+
+      {/* HIGHLIGHTS SECTION (Loopsii Stacked White Cards) */}
+      <section id="about" className="mx-auto max-w-[1200px] px-5 md:px-10 py-24 md:py-32 scroll-mt-20">
+        <div className="text-center mb-16">
+          <p className="font-hand text-2xl text-black/75 mb-2">Why Authin</p>
+          <h2 className="text-4xl sm:text-5xl md:text-6xl font-medium tracking-[-0.03em] leading-[1.02] text-black">
+            Everything around
+            <br />
+            your job hunt, handled
+          </h2>
+        </div>
+
+        <div className="space-y-8">
+          {highlights.map((card, idx) => (
+            <motion.div
+              key={card.num}
+              initial={{ opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-80px" }}
+              transition={{ duration: 0.55, delay: idx * 0.05 }}
+              className="grid md:grid-cols-2 overflow-hidden rounded-[36px] bg-white shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5"
             >
-              <Link href="/login">
-                <motion.button 
-                  whileHover={{ scale: 1.02, x: 2, y: -2 }}
-                  whileTap={{ scale: 0.98, x: 0, y: 0, boxShadow: "0px 0px 0px 0px rgba(0,0,0,1)" }}
-                  className="flex items-center gap-3 border-4 border-black bg-[#00E5FF] px-8 py-5 text-xl font-black uppercase text-black transition-all shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] hover:bg-[#EAFF00]"
-                >
-                  START FREE MOCK <ArrowRight className="h-6 w-6 stroke-[3]" />
-                </motion.button>
-              </Link>
-              <Link href="#about">
-                <motion.button 
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className="border-4 border-black bg-white px-8 py-5 text-xl font-black uppercase text-black transition-all hover:bg-black hover:text-white"
-                >
-                  LEARN MORE
-                </motion.button>
-              </Link>
+              <div className="p-8 md:p-12 flex flex-col justify-center">
+                <span className="font-hand text-2xl text-black/70 mb-4">{card.num}</span>
+                <h3 className="text-2xl md:text-3xl font-semibold tracking-[-0.025em] text-black leading-tight">
+                  {card.title}
+                </h3>
+                <p className="mt-4 text-sm md:text-base text-black/65 leading-relaxed">
+                  {card.desc}
+                </p>
+                <ul className="mt-8 divide-y divide-black/15 border-t border-black/15">
+                  {card.bullets.map((b) => (
+                    <li
+                      key={b}
+                      className="flex items-center gap-3 py-3 text-sm font-medium text-black/90"
+                    >
+                      <span className="loopsii-bullet" />
+                      {b}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className={`${card.bg} p-8 md:p-12 flex items-center justify-center min-h-[280px]`}>
+                {card.preview}
+              </div>
             </motion.div>
-            
-            <motion.div 
-              initial="hidden"
-              animate="visible"
-              variants={{
-                hidden: { opacity: 0 },
-                visible: {
-                  opacity: 1,
-                  transition: { staggerChildren: 0.1, delayChildren: 0.6 }
-                }
-              }}
-              className="grid gap-4 sm:grid-cols-3 pt-6"
-            >
-              {perks.map((perk) => (
-                <motion.div 
-                  key={perk.label} 
-                  variants={{
-                    hidden: { opacity: 0, y: 20 },
-                    visible: { opacity: 1, y: 0 }
-                  }}
-                  whileHover={{ y: -5, rotate: -2 }}
-                  className="border-4 border-black bg-white p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-transform"
+          ))}
+        </div>
+      </section>
+
+      {/* FEATURES GRID (Subtle Coral Graph Paper) */}
+      <section id="platform" className="loopsii-grid-paper border-t border-b border-black/10 py-24 md:py-32 scroll-mt-20">
+        <div className="mx-auto max-w-[1280px] px-5 md:px-10">
+          <div className="grid lg:grid-cols-[0.9fr_1.4fr] gap-12 items-start">
+            <div className="lg:sticky lg:top-28 space-y-5">
+              <p className="font-hand text-2xl text-black/75">What&apos;s included</p>
+              <h2 className="text-4xl md:text-5xl font-medium tracking-[-0.03em] leading-[1.03] text-black">
+                Everything you need, at every hiring stage.
+              </h2>
+              <span className="inline-block rounded-full border border-black/30 px-3 py-1 text-[10px] font-mono uppercase tracking-[0.08em] text-black/80">
+                Career Suite
+              </span>
+              <p className="text-sm md:text-base text-black/65 max-w-sm leading-relaxed">
+                Most tools are either a thin LLM chat wrapper or a boring spreadsheet. Authin
+                pairs deterministic career engines with adaptive AI coaching.
+              </p>
+            </div>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {featureCards.map((fc, i) => (
+                <motion.div
+                  key={fc.title}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-40px" }}
+                  transition={{ duration: 0.45, delay: i * 0.04 }}
+                  whileHover={{ y: -6, rotate: i % 2 === 0 ? -1.2 : 1.2 }}
+                  className={`${fc.bg} aspect-[4/4.2] rounded-[20px] p-5 flex flex-col justify-between transition-shadow hover:shadow-[0_12px_35px_rgba(0,0,0,0.08)]`}
                 >
-                  <perk.icon className="h-8 w-8 text-[#FF3366] mb-3" />
-                  <p className="text-sm font-black uppercase tracking-wider text-black mb-1">{perk.label}</p>
-                  <p className="text-xs font-bold text-black/70 leading-tight">{perk.detail}</p>
+                  <div>
+                    <h3 className="text-xl font-semibold tracking-[-0.025em] text-black">
+                      {fc.title}
+                    </h3>
+                    <p className="mt-2 text-xs font-medium text-black/70 leading-relaxed">
+                      {fc.desc}
+                    </p>
+                  </div>
+                  <div className="pt-6">
+                    <FeatureGlyph kind={fc.glyph} />
+                  </div>
                 </motion.div>
               ))}
-            </motion.div>
-          </motion.div>
-
-          {/* Right Column: Visual UI Representation */}
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.9, rotate: 5 }}
-            animate={{ opacity: 1, scale: 1, rotate: 0 }}
-            transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
-            className="relative lg:ml-auto w-full max-w-lg z-0"
-          >
-            <motion.div 
-              animate={{ y: [0, -10, 0] }}
-              transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-              className="relative overflow-hidden border-8 border-black bg-[#7B61FF] p-8 shadow-[16px_16px_0px_0px_rgba(0,0,0,1)] rotate-2 hover:rotate-0 transition-transform duration-300"
-            >
-              <div className="absolute top-0 right-0 w-32 h-32 bg-[#EAFF00] rounded-full blur-3xl opacity-50 translate-x-10 -translate-y-10" />
-              
-              <div className="relative space-y-8">
-                <div className="flex items-center justify-between border-b-4 border-black pb-4">
-                  <div>
-                    <p className="text-xs font-black uppercase tracking-widest text-black">AUTHIN</p>
-                    <p className="mt-1 text-3xl font-black uppercase tracking-tight text-white stroke-black">LIVE ASSESSMENT</p>
-                  </div>
-                  <motion.button 
-                    whileHover={{ scale: 1.05 }}
-                    className="flex items-center gap-2 border-2 border-black bg-[#FF3366] px-3 py-1.5 text-xs font-bold text-white uppercase shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
-                  >
-                    <span className="h-2 w-2 bg-white animate-ping" />
-                    REC
-                  </motion.button>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {highlightCards.map((card, i) => (
-                    <motion.div 
-                      key={card.subtitle}
-                      whileHover={{ scale: 1.05, rotate: i % 2 === 0 ? -3 : 3 }}
-                      className="border-4 border-black bg-white p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
-                    >
-                      <p className="text-xs font-black uppercase text-[#7B61FF]">{card.title}</p>
-                      <p className="mt-1 text-xs font-bold text-black/60">{card.subtitle}</p>
-                      <p className="mt-4 text-4xl font-black text-black">{card.value}</p>
-                    </motion.div>
-                  ))}
-                </div>
-
-                <div className="border-4 border-black bg-[#00E5FF] p-5 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]">
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <p className="text-base font-black uppercase text-black">Performance</p>
-                      <p className="text-xs font-bold text-black/70">Confidence & Clarity</p>
-                    </div>
-                    <div className="flex h-10 w-10 items-center justify-center border-2 border-black bg-[#EAFF00] text-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-                      <Zap className="h-6 w-6 stroke-[3]" />
-                    </div>
-                  </div>
-                  <div className="h-24 border-t-4 border-black bg-white p-3 relative flex items-end">
-                     {/* Decorative graph bars */}
-                     <div className="absolute bottom-0 left-3 flex items-end gap-2 h-16 w-full">
-                        {[40, 70, 45, 90, 65, 80, 50, 100, 75].map((height, i) => (
-                          <motion.div 
-                            key={i}
-                            initial={{ height: 0 }}
-                            animate={{ height: `${height}%` }}
-                            transition={{ duration: 1, delay: 0.5 + i * 0.1, ease: "easeOut" }}
-                            className="w-4 lg:w-5 border-2 border-black bg-[#FF3366]"
-                          />
-                        ))}
-                     </div>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-
-            {/* Floating Elements */}
-            <motion.div 
-              animate={{ y: [-5, 5, -5] }}
-              transition={{ duration: 4, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-              className="absolute -right-8 -top-8 hidden w-48 border-4 border-black bg-[#EAFF00] p-5 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] md:block z-10 rotate-3"
-            >
-              <div className="flex items-center gap-3 mb-3">
-                <div className="flex h-10 w-10 items-center justify-center border-2 border-black bg-white text-black">
-                  <Target className="h-6 w-6" />
-                </div>
-                <p className="text-sm font-black uppercase text-black">Tailor Match</p>
-              </div>
-              <p className="text-4xl font-black text-black">98.5%</p>
-            </motion.div>
-
-            <motion.div 
-              animate={{ y: [5, -5, 5], rotate: [-4, -6, -4] }}
-              transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
-              className="absolute -bottom-10 -left-10 hidden w-56 border-4 border-black bg-white p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] lg:block z-20 -rotate-3"
-            >
-              <p className="text-sm font-black uppercase text-black/60">Interview Score</p>
-              <p className="mt-2 text-6xl font-black text-[#FF3366]">A+</p>
-              <div className="mt-4 h-4 w-full border-2 border-black bg-gray-200 overflow-hidden">
-                <motion.div 
-                  initial={{ width: 0 }}
-                  animate={{ width: "95%" }}
-                  transition={{ duration: 1.5, delay: 1 }}
-                  className="h-full bg-[#00E5FF] border-r-2 border-black" 
-                />
-              </div>
-            </motion.div>
-          </motion.div>
-        </section>
-
-        {/* ABOUT SECTION */}
-        <section id="about" className="mt-40 pt-20 border-t-8 border-black scroll-mt-20">
-          <div className="grid md:grid-cols-2 gap-16 items-center">
-            <motion.div
-              initial={{ opacity: 0, x: -30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, margin: "-100px" }}
-              transition={{ duration: 0.8 }}
-            >
-              <h2 className="text-4xl font-black uppercase md:text-7xl text-black leading-none">WHY AUTHIN <br/><span className="text-[#00E5FF] bg-black px-2 mt-2 inline-block">EXISTS</span></h2>
-              <p className="mt-8 text-lg md:text-xl font-bold text-black/80 leading-relaxed border-l-8 border-[#EAFF00] pl-6 bg-white p-6 border-y-4 border-r-4 border-t-black border-r-black border-b-black shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
-                The job market is broken. Candidates send hundreds of resumes into the void and fail interviews without ever knowing why. 
-                <br/><br/>
-                We built Authin to give you the unfair advantage. By simulating the exact high-pressure environments of top tech companies, providing brutal, actionable feedback on your resume, and instantly tailoring your applications, we turn candidates into absolute top-tier hires.
-              </p>
-            </motion.div>
-            <motion.div
-              initial={{ opacity: 0, x: 30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, margin: "-100px" }}
-              transition={{ duration: 0.8, delay: 0.2 }}
-              className="relative h-[400px] border-8 border-black bg-[#FF3366] overflow-hidden flex items-center justify-center shadow-[16px_16px_0px_0px_rgba(0,0,0,1)] -rotate-2"
-            >
-               <Bot className="h-48 w-48 text-black" />
-               <div className="absolute bottom-4 right-4 bg-white border-4 border-black p-2 font-black uppercase text-xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] rotate-6">AI MODE: RUTHLESS</div>
-            </motion.div>
+            </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* PLATFORM SECTION */}
-        <section id="platform" className="mt-40 pt-20 border-t-8 border-black scroll-mt-20">
-           <motion.div 
-             initial={{ opacity: 0, y: 40 }}
-             whileInView={{ opacity: 1, y: 0 }}
-             viewport={{ once: true, margin: "-100px" }}
-             transition={{ duration: 0.8 }}
-             className="text-center max-w-4xl mx-auto mb-20 px-4"
-           >
-             <h2 className="text-4xl font-black uppercase md:text-7xl text-black">THE ULTIMATE ARSENAL</h2>
-             <p className="mt-6 text-xl md:text-2xl font-bold text-black/70 uppercase border-4 border-black bg-[#EAFF00] inline-block px-4 py-2 md:px-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">Bypass the ATS & crush the final round.</p>
-           </motion.div>
+      {/* PRICING SECTION (Loopsii Split Pastel Sheet + White Checklist) */}
+      <section id="pricing" className="loopsii-grid-paper py-24 md:py-32 scroll-mt-20">
+        <div className="mx-auto max-w-[1160px] px-5 md:px-10">
+          <div className="text-center mb-16">
+            <p className="font-hand text-2xl text-black/75 mb-2">Pricing</p>
+            <h2 className="text-4xl sm:text-5xl md:text-6xl font-medium tracking-[-0.03em] leading-[1.02] text-black">
+              Simple plans.
+              <br />
+              Core suite free forever.
+            </h2>
+          </div>
 
-           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-             {[
-               { icon: Bot, title: "AI Interviews", desc: "Real-time voice interviews that dynamically adapt to your resume.", bg: "bg-[#00E5FF]", delay: 0.1 },
-               { icon: Flame, title: "Brutal Roast", desc: "Stop wondering why you were rejected. Get raw, unforgiving feedback.", bg: "bg-[#FF3366]", delay: 0.2 },
-               { icon: FileText, title: "Resume Tailor", desc: "Instantly rewrite your resume to match the exact requirements.", bg: "bg-[#EAFF00]", delay: 0.3 },
-               { icon: Search, title: "Job Finder", desc: "Discover active roles perfectly suited to your newly tailored profile.", bg: "bg-[#7B61FF]", delay: 0.4 }
-             ].map((feature, i) => (
-               <motion.div
-                 key={feature.title}
-                 initial={{ opacity: 0, y: 30 }}
-                 whileInView={{ opacity: 1, y: 0 }}
-                 viewport={{ once: true, margin: "-50px" }}
-                 transition={{ duration: 0.6, delay: feature.delay }}
-                 whileHover={{ y: -8, scale: 1.02, rotate: i % 2 === 0 ? 2 : -2 }}
-                 className={`group relative border-4 border-black ${feature.bg} p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] transition-all cursor-pointer flex flex-col`}
-               >
-                 <div className="flex h-16 w-16 items-center justify-center border-4 border-black bg-white mb-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] group-hover:-translate-y-2 transition-transform">
-                    <feature.icon className="h-8 w-8 text-black" />
-                 </div>
-                 <h3 className={`text-2xl font-black uppercase text-black ${feature.bg === 'bg-[#7B61FF]' || feature.bg === 'bg-[#FF3366]' ? 'text-white' : ''} stroke-black`}>{feature.title}</h3>
-                 <p className={`mt-4 text-base font-bold flex-1 ${feature.bg === 'bg-[#7B61FF]' || feature.bg === 'bg-[#FF3366]' ? 'text-white/90' : 'text-black/80'}`}>{feature.desc}</p>
-               </motion.div>
-             ))}
-           </div>
-        </section>
-
-        {/* PRICING SECTION */}
-        <section id="pricing" className="mt-40 pt-20 border-t-8 border-black scroll-mt-20">
-           <motion.div 
-             initial={{ opacity: 0, y: 40 }}
-             whileInView={{ opacity: 1, y: 0 }}
-             viewport={{ once: true, margin: "-100px" }}
-             transition={{ duration: 0.8 }}
-             className="text-center max-w-4xl mx-auto mb-20 px-4"
-           >
-             <h2 className="text-5xl font-black uppercase md:text-7xl text-black">NO BS PRICING</h2>
-             <p className="mt-6 text-2xl font-bold text-black/70 uppercase">Invest in your career. Upgrade when ready.</p>
-           </motion.div>
-
-           <div className="grid md:grid-cols-2 gap-12 max-w-5xl mx-auto">
-              {/* Free Tier */}
-              <motion.div 
-                initial={{ opacity: 0, x: -30 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                whileHover={{ scale: 1.02, rotate: -1 }}
-                className="border-8 border-black bg-white p-10 shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] flex flex-col"
+          <div className="grid lg:grid-cols-2 gap-8">
+            {/* Starter Plan */}
+            <div className="space-y-3">
+              <div className="grid sm:grid-cols-[0.9fr_1.1fr] overflow-hidden rounded-[24px] shadow-[0_4px_45px_rgba(0,0,0,0.05)]">
+                <div className="bg-[#c4f041] p-7 flex flex-col justify-between min-h-[260px]">
+                  <div>
+                    <span className="inline-block rounded-full border border-black/30 px-2.5 py-0.5 text-[10px] font-mono uppercase">
+                      Starter
+                    </span>
+                    <p className="mt-2 text-xs font-medium text-black/70">
+                      Everything essential, free forever.
+                    </p>
+                  </div>
+                  <div className="mt-8">
+                    <span className="text-7xl font-semibold tracking-[-0.05em] text-black">$0</span>
+                    <span className="text-sm font-medium text-black/70"> / month</span>
+                  </div>
+                </div>
+                <div className="bg-white p-7 flex flex-col justify-center">
+                  <ul className="divide-y divide-black/15">
+                    {[
+                      "Unlimited ATS diagnostics & roasts",
+                      "Unlimited resume tailoring & PDF",
+                      "Job search + Kanban app tracker",
+                      "1 free Live AI mock interview",
+                      "Unlimited 5-stage rubric mode",
+                    ].map((f) => (
+                      <li key={f} className="flex items-center gap-3 py-3 text-xs md:text-sm font-medium text-black/90">
+                        <span className="loopsii-bullet" /> {f}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+              <Link
+                href="/login"
+                className="flex h-13 w-full items-center justify-between rounded-[16px] bg-black px-7 text-sm font-semibold text-white hover:bg-[#1e1e1e] transition-colors"
               >
-                <h3 className="text-4xl font-black uppercase text-black">Starter</h3>
-                <p className="mt-2 font-bold text-black/60 uppercase">Dipping your toes in.</p>
-                <div className="mt-8 text-7xl font-black text-black">$0<span className="text-2xl font-bold text-black/50">/mo</span></div>
-                <ul className="mt-10 space-y-4 flex-1">
-                  {["Unlimited ATS Diagnostics & Roasts", "Unlimited Resume Tailoring & PDF", "Job Search + Kanban App Tracker", "1 Free Live AI Mock Interview", "Unlimited 5-Stage Rubric Mode"].map(feature => (
-                    <li key={feature} className="flex items-center gap-4 text-lg font-bold text-black">
-                      <Check className="h-6 w-6 text-[#FF3366] stroke-[4]" /> {feature}
-                    </li>
-                  ))}
-                </ul>
-                <Link href="/login">
-                  <button className="mt-10 w-full border-4 border-black bg-white py-5 text-xl font-black uppercase text-black transition-all hover:bg-black hover:text-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-1 hover:translate-y-1">
-                    Get Started Free
-                  </button>
-                </Link>
-              </motion.div>
+                <span>Start free forever</span>
+                <ArrowUpRight size={16} />
+              </Link>
+            </div>
 
-              {/* Pro Tier */}
-              <motion.div 
-                initial={{ opacity: 0, x: 30 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                whileHover={{ scale: 1.02, rotate: 1 }}
-                className="relative border-8 border-black bg-[#EAFF00] p-10 flex flex-col shadow-[16px_16px_0px_0px_rgba(0,0,0,1)]"
+            {/* Pro Plan */}
+            <div className="space-y-3">
+              <div className="grid sm:grid-cols-[0.9fr_1.1fr] overflow-hidden rounded-[24px] shadow-[0_4px_45px_rgba(0,0,0,0.05)]">
+                <div className="bg-[#bce6fa] p-7 flex flex-col justify-between min-h-[260px]">
+                  <div>
+                    <span className="inline-block rounded-full border border-black/30 bg-white/40 px-2.5 py-0.5 text-[10px] font-mono uppercase">
+                      Pro · AI Interviewer
+                    </span>
+                    <p className="mt-2 text-xs font-medium text-black/70">
+                      For serious interview prep.
+                    </p>
+                  </div>
+                  <div className="mt-8">
+                    <span className="text-7xl font-semibold tracking-[-0.05em] text-black">$29</span>
+                    <span className="text-sm font-medium text-black/70"> / month</span>
+                  </div>
+                </div>
+                <div className="bg-white p-7 flex flex-col justify-center">
+                  <ul className="divide-y divide-black/15">
+                    {[
+                      "Unlimited Live AI mock interviews",
+                      "Adaptive AI follow-up questioning",
+                      "Deep AI-graded post-mortem reports",
+                      "Priority fast-lane AI routing",
+                      "Everything in Starter (free forever)",
+                    ].map((f) => (
+                      <li key={f} className="flex items-center gap-3 py-3 text-xs md:text-sm font-medium text-black/90">
+                        <span className="loopsii-bullet" /> {f}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+              <Link
+                href="/login"
+                className="flex h-13 w-full items-center justify-between rounded-[16px] bg-black px-7 text-sm font-semibold text-white hover:bg-[#1e1e1e] transition-colors"
               >
-                <div className="absolute -top-6 -right-6 border-4 border-black bg-[#FF3366] px-6 py-2 text-lg font-black uppercase tracking-wider text-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] rotate-6">MOST POPULAR</div>
-                <h3 className="text-4xl font-black uppercase text-black">Pro</h3>
-                <p className="mt-2 font-bold text-black/70 uppercase">For the serious job seeker.</p>
-                <div className="mt-8 text-7xl font-black text-black">$29<span className="text-2xl font-bold text-black/50">/mo</span></div>
-                <ul className="mt-10 space-y-4 flex-1">
-                  {["Unlimited Live AI Mock Interviews", "Adaptive AI Follow-Up Questioning", "Deep AI-Graded Post-Mortem Reports", "Priority Fast-Lane AI Routing", "Everything in Starter (Free Forever)"].map(feature => (
-                    <li key={feature} className="flex items-center gap-4 text-lg font-bold text-black">
-                      <Check className="h-6 w-6 text-black stroke-[4]" /> {feature}
-                    </li>
-                  ))}
-                </ul>
-                <Link href="/login">
-                  <button className="mt-10 w-full border-4 border-black bg-black py-5 text-xl font-black uppercase text-white transition-all hover:bg-[#00E5FF] hover:text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-1 hover:translate-y-1">
-                    Upgrade to Pro
-                  </button>
-                </Link>
+                <span>Unlock Live AI Interviewer</span>
+                <ArrowUpRight size={16} />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ SECTION */}
+      <section id="faq" className="mx-auto max-w-[920px] px-5 md:px-10 py-24 md:py-28 scroll-mt-20">
+        <div className="text-center mb-12">
+          <p className="font-hand text-2xl text-black/75 mb-2">FAQ</p>
+          <h2 className="text-4xl md:text-5xl font-medium tracking-[-0.03em] text-black">
+            Questions, answered.
+          </h2>
+        </div>
+
+        <div className="rounded-[28px] bg-white shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5 divide-y divide-black/12 overflow-hidden">
+          {faqs.map((faq, i) => (
+            <div key={faq.q}>
+              <button
+                type="button"
+                onClick={() => setOpenFaq(openFaq === i ? null : i)}
+                className="flex w-full items-center justify-between px-7 py-6 text-left hover:bg-[#f7f7f5] transition-colors cursor-pointer"
+              >
+                <span className="text-lg md:text-xl font-semibold tracking-[-0.02em] text-black pr-4">
+                  {faq.q}
+                </span>
+                <ChevronDown
+                  size={20}
+                  className={`shrink-0 text-black/60 transition-transform duration-300 ${
+                    openFaq === i ? "rotate-180 text-black" : ""
+                  }`}
+                />
+              </button>
+              <motion.div
+                initial={false}
+                animate={{ height: openFaq === i ? "auto" : 0, opacity: openFaq === i ? 1 : 0 }}
+                className="overflow-hidden"
+              >
+                <p className="px-7 pb-6 text-sm md:text-base text-black/65 leading-relaxed">
+                  {faq.a}
+                </p>
               </motion.div>
-           </div>
-        </section>
+            </div>
+          ))}
+        </div>
+      </section>
 
-        {/* FAQ SECTION */}
-        <section id="faq" className="mt-40 pt-20 border-t-8 border-black scroll-mt-20">
-           <motion.div 
-             initial={{ opacity: 0, y: 40 }}
-             whileInView={{ opacity: 1, y: 0 }}
-             viewport={{ once: true, margin: "-100px" }}
-             transition={{ duration: 0.8 }}
-             className="text-center max-w-4xl mx-auto mb-16 px-4"
-           >
-             <h2 className="text-5xl font-black uppercase md:text-7xl text-black">FAQ</h2>
-           </motion.div>
+      {/* OUTRO & FOOTER */}
+      <section className="mx-auto max-w-[1280px] px-5 md:px-10 pt-10 pb-14">
+        <div className="rounded-[36px] bg-white p-10 md:p-20 text-center shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5">
+          <p className="font-hand text-2xl text-black/65 mb-4">Your next move</p>
+          <h2 className="text-5xl sm:text-6xl md:text-8xl font-semibold tracking-[-0.035em] leading-[0.95] text-black">
+            Ready to land
+            <br />
+            the offer?
+          </h2>
+          <div className="mt-10 flex justify-center">
+            <LoopsiiButton href="/login" size="lg">
+              Sign up for free
+            </LoopsiiButton>
+          </div>
+        </div>
 
-           <div className="max-w-4xl mx-auto space-y-6">
-             {faqs.map((faq, i) => (
-               <motion.div 
-                 key={i}
-                 initial={{ opacity: 0, y: 20 }}
-                 whileInView={{ opacity: 1, y: 0 }}
-                 viewport={{ once: true }}
-                 transition={{ delay: i * 0.1 }}
-                 className="border-4 border-black bg-white shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] overflow-hidden"
-               >
-                 <button 
-                   onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                   className={`flex w-full items-center justify-between p-6 text-left transition-colors ${openFaq === i ? 'bg-black text-white' : 'bg-white text-black hover:bg-gray-100'}`}
-                 >
-                   <span className="text-xl font-black uppercase">{faq.q}</span>
-                   <ChevronDown className={`h-6 w-6 transition-transform duration-300 ${openFaq === i ? "rotate-180" : ""}`} />
-                 </button>
-                 <motion.div 
-                   initial={false}
-                   animate={{ height: openFaq === i ? "auto" : 0, opacity: openFaq === i ? 1 : 0 }}
-                   className="overflow-hidden bg-[#FFFBED]"
-                 >
-                   <p className="p-8 text-lg font-bold text-black/80 leading-relaxed border-t-4 border-black">{faq.a}</p>
-                 </motion.div>
-               </motion.div>
-             ))}
-           </div>
-        </section>
-
-        {/* FOOTER */}
-        <footer className="mt-28 border-t-8 border-black pt-10 flex flex-col sm:flex-row items-center justify-between gap-6">
+        <footer className="mt-12 border-t border-black/15 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="border-4 border-black bg-[#EAFF00] px-3 py-1 text-sm font-black uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-              AUTHIN
+            <span className="text-sm font-bold tracking-[-0.03em] uppercase text-black">
+              Authin
             </span>
-            <span className="text-xs font-bold uppercase text-black/60">
+            <span className="text-xs text-black/50">
               &copy; {new Date().getFullYear()} All rights reserved.
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-6 text-sm font-black uppercase text-black">
-            <Link href="/roast" className="hover:underline decoration-4 decoration-[#FF3366]">
+          <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-black/70">
+            <Link href="/roast" className="hover:text-black transition-colors">
               Resume Roast
             </Link>
-            <Link href="/login" className="hover:underline decoration-4 decoration-[#00E5FF]">
+            <Link href="/login" className="hover:text-black transition-colors">
               Login
             </Link>
-            <Link href="/privacy" className="hover:underline decoration-4 decoration-[#EAFF00]">
+            <Link href="/privacy" className="hover:text-black transition-colors">
               Privacy
             </Link>
-            <Link href="/terms" className="hover:underline decoration-4 decoration-[#7B61FF]">
+            <Link href="/terms" className="hover:text-black transition-colors">
               Terms
             </Link>
           </div>
         </footer>
-
-      </div>
+      </section>
     </div>
   );
 }

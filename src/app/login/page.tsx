@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { login, signup } from './actions'
 import Link from 'next/link'
+import { ArrowLeft } from 'lucide-react'
 
 function LoginForm() {
   const searchParams = useSearchParams()
@@ -45,8 +46,12 @@ function LoginForm() {
         }
       }
     } catch (err) {
-      // Next.js redirect() throws an internal error that should propagate if not handled by server action
-      if (err && typeof err === 'object' && 'digest' in err && String((err as { digest?: unknown }).digest).startsWith('NEXT_REDIRECT')) {
+      if (
+        err &&
+        typeof err === 'object' &&
+        'digest' in err &&
+        String((err as { digest?: unknown }).digest).startsWith('NEXT_REDIRECT')
+      ) {
         throw err
       }
       console.error(err)
@@ -57,18 +62,20 @@ function LoginForm() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#FFFBED] text-black font-sans selection:bg-[#FF3366] selection:text-white px-4 py-12 relative overflow-hidden">
-      {/* Brutalist Grid Background */}
-      <div className="pointer-events-none absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(#000 2px, transparent 2px)', backgroundSize: '40px 40px' }} />
-
-      <Link href="/" className="absolute top-6 left-6 border-4 border-black bg-white px-4 py-2 font-black uppercase text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-1 hover:translate-y-1 transition-all z-10">
-        &larr; BACK
+    <div className="min-h-screen bg-[#f0f0f0] loopsii-grid-paper flex items-center justify-center px-4 py-12 relative selection:bg-[#c4f041] selection:text-black">
+      <Link
+        href="/"
+        className="fixed top-6 left-6 inline-flex items-center gap-2 rounded-full border border-black/15 bg-white px-4 py-2 text-xs font-semibold text-black hover:bg-black hover:text-white transition-colors"
+      >
+        <ArrowLeft size={14} /> Back home
       </Link>
 
-      <div className="w-full max-w-xl border-8 border-black bg-[#00E5FF] p-4 md:p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] md:shadow-[16px_16px_0px_0px_rgba(0,0,0,1)] relative z-10 animate-in fade-in zoom-in-95 slide-in-from-bottom-12 duration-700 hover:-translate-y-2 hover:shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] md:hover:shadow-[24px_24px_0px_0px_rgba(0,0,0,1)] transition-all">
-        <div className="mb-8 border-b-8 border-black pb-6 text-center">
-          <p className="text-sm font-black uppercase tracking-[0.2em] text-black/70 animate-pulse">Authin</p>
-          <h1 className="mt-2 text-4xl md:text-5xl font-black uppercase tracking-tight text-black hover:scale-105 transition-transform duration-300">ENTER <br/>THE ARENA</h1>
+      <div className="w-full max-w-md rounded-[36px] bg-white p-8 md:p-10 shadow-[0_8px_50px_rgba(0,0,0,0.06)] border border-black/5">
+        <div className="text-center mb-8">
+          <p className="font-hand text-2xl text-black/65 leading-none mb-2">Welcome to Authin</p>
+          <h1 className="text-4xl font-semibold tracking-[-0.03em] text-black">
+            Sign in to your workspace
+          </h1>
         </div>
 
         <form
@@ -76,62 +83,63 @@ function LoginForm() {
             e.preventDefault()
             void handleAuth('login')
           }}
-          className="space-y-6"
+          className="space-y-4"
         >
-          <div className="space-y-6 bg-white p-4 md:p-6 border-4 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] md:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
-            <div className="space-y-2">
-              <label htmlFor="email" className="text-xl font-black uppercase text-black">Email</label>
-              <input
-                id="email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full border-4 border-black bg-[#FFFBED] px-4 py-4 text-xl font-bold text-black outline-none transition focus:bg-[#EAFF00] shadow-inner"
-                placeholder="YOU@EXAMPLE.COM"
-              />
-            </div>
-            <div className="space-y-2">
-              <label htmlFor="password" className="text-xl font-black uppercase text-black">Password</label>
-              <input
-                id="password"
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full border-4 border-black bg-[#FFFBED] px-4 py-4 text-xl font-bold text-black outline-none transition focus:bg-[#EAFF00] shadow-inner"
-                placeholder="••••••••"
-              />
-            </div>
+          <div>
+            <label htmlFor="email" className="text-[11px] font-mono uppercase text-black/55">
+              Email
+            </label>
+            <input
+              id="email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="mt-1.5 w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] px-4 py-3 text-sm font-medium text-black outline-none focus:border-black focus:bg-white transition-colors"
+              placeholder="you@example.com"
+            />
+          </div>
+          <div>
+            <label htmlFor="password" className="text-[11px] font-mono uppercase text-black/55">
+              Password
+            </label>
+            <input
+              id="password"
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="mt-1.5 w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] px-4 py-3 text-sm font-medium text-black outline-none focus:border-black focus:bg-white transition-colors"
+              placeholder="••••••••"
+            />
+          </div>
 
-            {message && (
-              <div
-                className={`border-4 border-black p-4 text-lg font-black uppercase ${message.type === 'success'
-                  ? 'bg-[#EAFF00] text-black'
-                  : 'bg-[#FF3366] text-white'
-                  } shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]`}
-              >
-                {message.text}
-              </div>
-            )}
-
-            <div className="flex flex-col gap-4 mt-8 pt-6 border-t-4 border-black">
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full border-4 border-black bg-black px-4 py-4 text-xl font-black uppercase text-white shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-1.5 hover:translate-y-1.5 transition-all disabled:opacity-50"
-              >
-                {loading ? 'PROCESSING...' : 'LOG IN'}
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleAuth('signup')}
-                disabled={loading}
-                className="w-full border-4 border-black bg-[#EAFF00] px-4 py-4 text-xl font-black uppercase text-black shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-1.5 hover:translate-y-1.5 transition-all disabled:opacity-50"
-              >
-                {loading ? 'PROCESSING...' : 'SIGN UP'}
-              </button>
+          {message && (
+            <div
+              className={`rounded-[14px] px-4 py-3 text-xs font-medium ${
+                message.type === 'success' ? 'bg-[#c4f041] text-black' : 'bg-[#fa8e66] text-black'
+              }`}
+            >
+              {message.text}
             </div>
+          )}
+
+          <div className="flex flex-col gap-2.5 pt-4">
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-full bg-black py-3.5 text-sm font-semibold text-white hover:bg-[#1e1e1e] transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              {loading ? 'Processing...' : 'Log in'}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleAuth('signup')}
+              disabled={loading}
+              className="w-full rounded-full bg-[#c4f041] py-3.5 text-sm font-semibold text-black hover:bg-[#b8e239] transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              {loading ? 'Processing...' : 'Create free account'}
+            </button>
           </div>
         </form>
       </div>
@@ -141,7 +149,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#FFFBED]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#f0f0f0]" />}>
       <LoginForm />
     </Suspense>
   )

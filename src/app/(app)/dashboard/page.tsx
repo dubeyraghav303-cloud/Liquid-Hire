@@ -14,7 +14,6 @@ import {
   ArrowUpRight,
   Award,
   Briefcase,
-  Calendar,
   Flame,
   Kanban,
   Play,
@@ -27,40 +26,7 @@ import { createSupabaseBrowserClient } from "@/utils/supabase/client";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { getPlanLimits, hasAiInterviewAccess } from "@/lib/quotas";
-
-const StatCard = ({
-  title,
-  value,
-  subtitle,
-  icon,
-  delay,
-  bgClass,
-}: {
-  title: string;
-  value: string | number;
-  subtitle: string;
-  icon: React.ReactNode;
-  delay: number;
-  bgClass: string;
-}) => (
-  <motion.div
-    initial={{ opacity: 0, y: 20 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.4, delay }}
-    className={`border-8 border-black ${bgClass} p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-2 hover:shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] transition-all duration-300`}
-  >
-    <div className="flex items-center justify-between">
-      <span className="text-sm font-black uppercase text-black">{title}</span>
-      <div className="border-4 border-black bg-white p-2 text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-        {icon}
-      </div>
-    </div>
-    <div className="mt-6 border-t-4 border-black pt-4">
-      <h3 className="text-5xl font-black text-black tracking-tighter">{value}</h3>
-      <p className="mt-2 text-xs font-bold uppercase text-black/80">{subtitle}</p>
-    </div>
-  </motion.div>
-);
+import LoopsiiButton from "@/components/LoopsiiButton";
 
 const InterviewItem = ({
   id,
@@ -75,21 +41,23 @@ const InterviewItem = ({
 }) => {
   const router = useRouter();
 
-  const getScoreColor = (s: number) => {
-    if (s >= 70) return "bg-[#EAFF00] text-black";
-    if (s >= 40) return "bg-[#00E5FF] text-black";
-    return "bg-[#FF3366] text-white";
+  const getScoreStyle = (s: number) => {
+    if (s >= 70) return "bg-[#c4f041] text-black";
+    if (s >= 40) return "bg-[#f3bd77] text-black";
+    return "bg-[#fa8e66] text-black";
   };
 
   return (
     <motion.div
-      whileHover={{ x: 4, y: -2 }}
+      whileHover={{ x: 2 }}
       onClick={() => router.push(`/report/${id}`)}
-      className="flex cursor-pointer items-center justify-between border-4 border-black bg-white px-5 py-4 transition-all hover:bg-gray-50 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] mb-4"
+      className="flex cursor-pointer items-center justify-between py-3.5 border-b border-black/10 last:border-b-0 hover:bg-[#f7f7f5] px-2 -mx-2 rounded-xl transition-colors"
     >
-      <div>
-        <p className="text-lg font-black uppercase text-black">{role || "General Interview"}</p>
-        <p className="text-sm font-bold text-black/60 uppercase">
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-black truncate">
+          {role || "General Interview"}
+        </p>
+        <p className="text-[11px] font-mono text-black/50 mt-0.5">
           {new Date(date).toLocaleDateString(undefined, {
             month: "short",
             day: "numeric",
@@ -97,19 +65,19 @@ const InterviewItem = ({
           })}
         </p>
       </div>
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2.5 shrink-0">
         {score !== undefined && score !== null && (
           <span
-            className={`border-2 border-black px-3 py-1.5 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] ${getScoreColor(
+            className={`rounded-full px-2.5 py-0.5 text-[11px] font-mono font-medium ${getScoreStyle(
               score
             )}`}
           >
             {score}/100
           </span>
         )}
-        <div className="border-2 border-black bg-black p-2 text-white hover:bg-[#EAFF00] hover:text-black transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-          <ArrowUpRight size={16} strokeWidth={3} />
-        </div>
+        <span className="flex h-7 w-7 items-center justify-center rounded-full border border-black/15 text-black/70">
+          <ArrowUpRight size={13} />
+        </span>
       </div>
     </motion.div>
   );
@@ -163,7 +131,7 @@ export default function DashboardPage() {
   const [weakestRole, setWeakestRole] = useState<string | null>(null);
   const [weakestScore, setWeakestScore] = useState<number | null>(null);
 
-  const COLORS = ["#FF3366", "#00E5FF", "#EAFF00", "#7B61FF", "#FF8C00", "#00FF00"];
+  const COLORS = ["#c4f041", "#fa8e66", "#9ec3d5", "#aac2aa", "#f3bd77", "#c2afff"];
 
   useEffect(() => {
     const fetchData = async () => {
@@ -220,7 +188,6 @@ export default function DashboardPage() {
           allInterviews.filter((iv) => new Date(iv.created_at).getTime() >= weekAgo).length
         );
 
-        // Compute weakest interview role for Targeted Drill Plan
         const scored = allInterviews.filter((iv) => typeof iv.score === "number");
         if (scored.length > 0) {
           const lowest = scored.reduce((min, cur) => (cur.score < min.score ? cur : min));
@@ -238,7 +205,7 @@ export default function DashboardPage() {
         const maxAttempts = 5;
         const normalizedData: Array<Record<string, string | number>> = [];
         for (let i = 0; i < maxAttempts; i++) {
-          normalizedData.push({ index: `ATTEMPT ${i + 1}`, attemptNum: i + 1 });
+          normalizedData.push({ index: `#${i + 1}`, attemptNum: i + 1 });
         }
 
         const rolesFound: string[] = [];
@@ -255,7 +222,6 @@ export default function DashboardPage() {
         setChartData(normalizedData);
       }
 
-      // Latest roast weak points (best effort)
       try {
         const { data: roasts } = await supabase
           .from("roasts")
@@ -266,14 +232,12 @@ export default function DashboardPage() {
 
         if (roasts && roasts[0]) {
           const latest = roasts[0] as RoastRow;
-          const pts = latest.roast_json?.weak_points ?? [];
-          setLatestWeakPoints(pts.slice(0, 3));
+          setLatestWeakPoints((latest.roast_json?.weak_points ?? []).slice(0, 3));
         }
       } catch {
-        // ignore if roasts table absent
+        // ignore
       }
 
-      // Applications counts & monthly tailors (best effort)
       try {
         const { data: apps } = await supabase
           .from("applications")
@@ -288,19 +252,18 @@ export default function DashboardPage() {
           );
           setMonthlyTailorsUsed(
             typedApps.filter(
-              (a) =>
-                a.status === "tailored" && new Date(a.created_at).getTime() >= monthAgo
+              (a) => a.status === "tailored" && new Date(a.created_at).getTime() >= monthAgo
             ).length
           );
         }
       } catch {
-        // ignore if applications table absent
+        // ignore
       }
     };
     void fetchData();
   }, [supabase]);
 
-  const circumference = 2 * Math.PI * 48;
+  const circumference = 2 * Math.PI * 46;
   const progress = (profile.completion / 100) * circumference;
   const planLimits = getPlanLimits(profile.plan_tier);
   const aiAccess = hasAiInterviewAccess(profile.plan_tier, totalInterviews);
@@ -315,62 +278,81 @@ export default function DashboardPage() {
   const visibleInterviews = showAllInterviews ? interviews : interviews.slice(0, 6);
 
   return (
-    <div className="max-w-7xl mx-auto space-y-12 px-1">
-      {/* Welcome & Overview Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b-8 border-black pb-8 mt-4">
+    <div className="max-w-7xl mx-auto space-y-8">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-black/12">
         <div>
-          <p className="text-lg font-black uppercase text-[#FF3366]">OVERVIEW</p>
-          <h1 className="text-4xl sm:text-5xl md:text-7xl font-black text-black tracking-tighter uppercase mt-2 break-words">
-            WHAT&apos;S UP, <br className="hidden md:block" /> {profile.full_name.split(" ")[0]}!
+          <p className="font-hand text-2xl text-black/70 leading-none mb-1">Overview</p>
+          <h1 className="text-4xl sm:text-5xl font-semibold tracking-[-0.03em] text-black">
+            Welcome back, {profile.full_name.split(" ")[0]}
           </h1>
         </div>
-        <div className="flex items-center gap-3 font-black text-black uppercase bg-[#EAFF00] border-4 border-black px-6 py-3 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]">
-          <Calendar size={20} strokeWidth={3} />
-          <span>LIVE STATS</span>
-        </div>
+        <span className="inline-flex w-fit items-center gap-2 rounded-full border border-black/20 bg-white px-4 py-1.5 text-xs font-mono uppercase tracking-[0.06em] text-black/70">
+          <span className="h-2 w-2 rounded-full bg-[#c4f041] ring-1 ring-black/20" />
+          Live stats
+        </span>
       </div>
 
-      {/* Top Level Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <StatCard
-          title="Interviews Crushed"
-          value={totalInterviews}
-          subtitle="AI Practice assessments taken"
-          icon={<Award size={24} strokeWidth={3} />}
-          delay={0.05}
-          bgClass="bg-[#00E5FF]"
-        />
+      {/* Top 3 Stat Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35 }}
+          className="rounded-[28px] bg-[#bce6fa] p-7 flex flex-col justify-between min-h-[200px] shadow-[0_4px_45px_rgba(0,0,0,0.04)]"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-mono uppercase tracking-[0.06em] text-black/65">
+              Interviews completed
+            </span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/70 text-black">
+              <Award size={17} strokeWidth={2} />
+            </span>
+          </div>
+          <div className="mt-6">
+            <p className="text-6xl font-semibold tracking-[-0.04em] text-black leading-none">
+              {totalInterviews}
+            </p>
+            <p className="mt-2 text-xs font-medium text-black/65">
+              Structured 5-stage practice sessions
+            </p>
+          </div>
+        </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.1 }}
-          className="border-8 border-black bg-white p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between"
+          transition={{ duration: 0.35, delay: 0.05 }}
+          className="rounded-[28px] bg-white p-7 flex flex-col justify-between min-h-[200px] shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5"
         >
-          <div className="flex items-center justify-between border-b-4 border-black pb-4 mb-4">
-            <span className="text-sm font-black uppercase text-black">Profile Completion</span>
-            <div className="border-4 border-black bg-[#EAFF00] p-2 text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-              <Sparkles size={24} strokeWidth={3} />
-            </div>
-          </div>
           <div className="flex items-center justify-between">
+            <span className="text-xs font-mono uppercase tracking-[0.06em] text-black/55">
+              Profile completion
+            </span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f7f7f5] text-black">
+              <Sparkles size={17} strokeWidth={2} />
+            </span>
+          </div>
+          <div className="flex items-end justify-between mt-4">
             <div>
-              <h3 className="text-5xl font-black text-black tracking-tighter">
+              <p className="text-5xl font-semibold tracking-[-0.04em] text-black leading-none">
                 {profile.completion}%
-              </h3>
-              <p className="text-xs font-bold uppercase text-black/70 mt-2">Boosts AI Match Score</p>
+              </p>
+              <p className="mt-2 text-xs font-medium text-black/55">
+                Improves ATS &amp; tailoring quality
+              </p>
             </div>
-            <div className="relative h-24 w-24 flex-shrink-0 bg-black rounded-full border-4 border-black">
-              <svg className="h-full w-full -rotate-90" viewBox="0 0 120 120">
-                <circle cx="60" cy="60" r="48" stroke="#333" strokeWidth="12" fill="none" />
+            <div className="relative h-20 w-20 shrink-0">
+              <svg className="h-full w-full -rotate-90" viewBox="0 0 112 112">
+                <circle cx="56" cy="56" r="46" stroke="rgba(0,0,0,0.08)" strokeWidth="8" fill="none" />
                 <circle
-                  cx="60"
-                  cy="60"
-                  r="48"
-                  stroke="#FF3366"
-                  strokeWidth="12"
+                  cx="56"
+                  cy="56"
+                  r="46"
+                  stroke="#000000"
+                  strokeWidth="8"
                   strokeDasharray={`${progress} ${circumference - progress}`}
-                  strokeLinecap="square"
+                  strokeLinecap="round"
                   fill="none"
                 />
               </svg>
@@ -378,193 +360,179 @@ export default function DashboardPage() {
           </div>
         </motion.div>
 
-        {/* Plan & Usage Card */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.15 }}
-          className="border-8 border-black bg-[#7B61FF] p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] flex flex-col justify-between gap-4"
+          transition={{ duration: 0.35, delay: 0.1 }}
+          className="rounded-[28px] bg-[#e2f298] p-7 flex flex-col justify-between gap-4 min-h-[200px] shadow-[0_4px_45px_rgba(0,0,0,0.04)]"
         >
-          <div className="flex items-center justify-between border-b-4 border-black pb-3">
-            <span className="text-sm font-black uppercase text-black bg-[#EAFF00] border-2 border-black px-2 py-1 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-              PLAN: {planLimits.label}
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-black/25 bg-white/60 px-2.5 py-0.5 text-[10px] font-mono uppercase text-black">
+              Plan · {planLimits.label}
             </span>
-            <ShieldCheck size={24} strokeWidth={3} className="text-white" />
+            <ShieldCheck size={18} className="text-black/75" />
           </div>
-          <div className="space-y-2 text-xs font-black uppercase text-white">
+
+          <div className="space-y-1.5 text-xs font-medium text-black/85">
             <div className="flex justify-between">
-              <span>CORE SUITE</span>
-              <span className="text-[#EAFF00]">FREE UNLIMITED</span>
+              <span className="text-black/60">Core suite</span>
+              <span className="font-semibold text-black">Free unlimited</span>
             </div>
-            <div className="flex justify-between gap-2">
-              <span>AI INTERVIEWER</span>
-              <span className="text-right">
+            <div className="flex justify-between">
+              <span className="text-black/60">AI interviewer</span>
+              <span className="font-semibold text-black">
                 {aiAccess.mode === "ai_pro"
-                  ? "UNLIMITED"
+                  ? "Unlimited"
                   : aiAccess.mode === "ai_trial"
-                    ? `${aiAccess.trialRemaining} FREE TRIAL LEFT`
-                    : "TRIAL USED"}
+                    ? `${aiAccess.trialRemaining} free trial`
+                    : "Trial used"}
               </span>
             </div>
-            <div className="flex justify-between text-white/80">
-              <span>MOCKS (7D)</span>
-              <span>{weeklyInterviewsUsed} TAKEN</span>
-            </div>
-            <div className="flex justify-between text-white/80">
-              <span>TAILORS (30D)</span>
-              <span>{monthlyTailorsUsed} DONE</span>
+            <div className="flex justify-between">
+              <span className="text-black/60">Activity</span>
+              <span className="font-mono text-[11px]">
+                {weeklyInterviewsUsed}m · {monthlyTailorsUsed}t
+              </span>
             </div>
           </div>
-          <div className="space-y-2">
+
+          <div className="flex flex-wrap gap-2">
             {aiAccess.mode === "deterministic_free" && (
               <button
                 type="button"
                 onClick={() => router.push("/settings#billing")}
-                className="w-full flex items-center justify-center gap-2 border-4 border-black bg-[#FF3366] py-2 text-xs font-black uppercase text-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:bg-black hover:shadow-none hover:translate-x-1 hover:translate-y-1 transition-all"
+                className="flex-1 rounded-full bg-black px-3 py-2 text-[11px] font-semibold text-white hover:bg-[#1e1e1e] transition-colors cursor-pointer"
               >
-                UNLOCK PRO AI INTERVIEWER
+                Unlock Pro AI
               </button>
             )}
             <button
               type="button"
               onClick={() => router.push("/applications")}
-              className="w-full flex items-center justify-center gap-2 border-4 border-black bg-white py-2.5 text-xs font-black uppercase text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:bg-[#EAFF00] hover:shadow-none hover:translate-x-1 hover:translate-y-1 transition-all"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full border border-black/25 bg-white/80 px-3 py-2 text-[11px] font-semibold text-black hover:bg-black hover:text-white transition-colors cursor-pointer"
             >
-              <Kanban size={16} strokeWidth={3} /> TRACKER: {activeAppsCount} ACTIVE
+              <Kanban size={13} /> {activeAppsCount} active
             </button>
           </div>
         </motion.div>
       </div>
 
-      {/* Targeted Drill Plan */}
-      <div className="border-8 border-black bg-[#EAFF00] p-6 md:p-8 shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      {/* Targeted Drill Plan Banner */}
+      <div className="rounded-[32px] bg-[#c4f041] p-7 md:p-9 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-[0_4px_45px_rgba(0,0,0,0.04)]">
         <div className="space-y-3 flex-1">
-          <div className="inline-flex items-center gap-2 border-4 border-black bg-white px-3 py-1 text-xs font-black uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-            <Target size={16} strokeWidth={3} /> TARGETED DRILL PLAN
-          </div>
-          <h2 className="text-2xl md:text-3xl font-black uppercase text-black tracking-tight">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-black/25 bg-white/50 px-3 py-1 text-[10px] font-mono uppercase text-black">
+            <Target size={12} /> Targeted drill plan
+          </span>
+          <h2 className="text-2xl md:text-3xl font-semibold tracking-[-0.025em] text-black">
             {weakestRole
-              ? `SHARPEN YOUR ${weakestRole.toUpperCase()} ROUND (${weakestScore}/100)`
-              : `READY TO DRILL: ${drillRole.toUpperCase()}`}
+              ? `Sharpen your ${weakestRole} round (${weakestScore}/100)`
+              : `Ready to drill: ${drillRole}`}
           </h2>
           {latestWeakPoints.length > 0 ? (
-            <ul className="space-y-1 text-sm font-bold text-black/90 uppercase">
+            <ul className="space-y-1.5 text-sm font-medium text-black/80">
               {latestWeakPoints.map((wp, idx) => (
-                <li key={idx}>• {wp}</li>
+                <li key={idx} className="flex items-start gap-2.5">
+                  <span className="loopsii-bullet mt-2" />
+                  <span>{wp}</span>
+                </li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm font-bold uppercase text-black/80">
-              Run a structured 5-stage mock interview or roast your resume to unlock personalized focus items.
+            <p className="text-sm font-medium text-black/75 max-w-2xl">
+              Run a structured 5-stage mock interview or roast your resume to surface
+              personalized focus items here.
             </p>
           )}
         </div>
-
-        <button
-          type="button"
-          onClick={() => startProctoredInterview(drillRole)}
-          className="shrink-0 flex items-center justify-center gap-3 border-8 border-black bg-[#FF3366] text-white px-8 py-4 text-xl font-black uppercase shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] hover:bg-black hover:shadow-none hover:translate-x-1 hover:translate-y-1 transition-all"
-        >
-          <Play size={24} strokeWidth={3} /> DRILL NOW
-        </button>
+        <div className="shrink-0">
+          <LoopsiiButton onClick={() => startProctoredInterview(drillRole)} size="lg">
+            Drill now
+          </LoopsiiButton>
+        </div>
       </div>
 
-      {/* Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-        {/* Left Section: Quick Actions & Chart */}
-        <div className="lg:col-span-8 space-y-10">
-          {/* Quick Actions Grid */}
-          <div className="bg-white border-8 border-black p-8 shadow-[12px_12px_0px_0px_rgba(0,0,0,1)]">
-            <h2 className="text-3xl font-black uppercase text-black border-b-8 border-black pb-4 mb-6">
-              THE ARSENAL
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <button
-                onClick={() => startProctoredInterview()}
-                className="group relative flex flex-col items-start gap-4 border-4 border-black bg-[#FF3366] p-6 transition-all hover:bg-black hover:-translate-y-2 hover:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
-              >
-                <div className="flex h-16 w-16 items-center justify-center border-4 border-black bg-white group-hover:bg-[#FF3366] transition-colors shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                  <Play size={28} strokeWidth={3} className="text-black" />
-                </div>
-                <div className="text-left">
-                  <p className="text-xl font-black uppercase text-white">MOCK INTERVIEW</p>
-                  <p className="text-sm font-bold uppercase text-white/80 mt-1">
-                    5-STAGE. PROCTORED.
-                  </p>
-                </div>
-              </button>
-
-              <button
-                onClick={() => router.push("/jobs")}
-                className="group relative flex flex-col items-start gap-4 border-4 border-black bg-[#00E5FF] p-6 transition-all hover:bg-black hover:-translate-y-2 hover:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
-              >
-                <div className="flex h-16 w-16 items-center justify-center border-4 border-black bg-white group-hover:bg-[#00E5FF] transition-colors shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                  <Briefcase size={28} strokeWidth={3} className="text-black" />
-                </div>
-                <div className="text-left">
-                  <p className="text-xl font-black uppercase text-black group-hover:text-white">
-                    FIND ROLES
-                  </p>
-                  <p className="text-sm font-bold uppercase text-black/70 group-hover:text-white/70 mt-1">
-                    SEARCH &amp; BOOKMARK
-                  </p>
-                </div>
-              </button>
-
-              <button
-                onClick={() => router.push("/applications")}
-                className="group relative flex flex-col items-start gap-4 border-4 border-black bg-[#EAFF00] p-6 transition-all hover:bg-black hover:-translate-y-2 hover:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
-              >
-                <div className="flex h-16 w-16 items-center justify-center border-4 border-black bg-white group-hover:bg-[#EAFF00] transition-colors shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                  <Wand2 size={28} strokeWidth={3} className="text-black" />
-                </div>
-                <div className="text-left">
-                  <p className="text-xl font-black uppercase text-black group-hover:text-white">
-                    APP TRACKER
-                  </p>
-                  <p className="text-sm font-bold uppercase text-black/70 group-hover:text-white/70 mt-1">
-                    KANBAN CRM &amp; NOTES
-                  </p>
-                </div>
-              </button>
-
-              <button
-                onClick={() => router.push("/roast")}
-                className="group relative flex flex-col items-start gap-4 border-4 border-black bg-[#7B61FF] p-6 transition-all hover:bg-black hover:-translate-y-2 hover:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
-              >
-                <div className="flex h-16 w-16 items-center justify-center border-4 border-black bg-white group-hover:bg-[#7B61FF] transition-colors shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                  <Flame size={28} strokeWidth={3} className="text-black" />
-                </div>
-                <div className="text-left">
-                  <p className="text-xl font-black uppercase text-white">RESUME ROAST</p>
-                  <p className="text-sm font-bold uppercase text-white/80 mt-1">ATS + SCORE DIFFS</p>
-                </div>
-              </button>
+      {/* Main Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-8 space-y-6">
+          {/* Quick Actions */}
+          <div className="rounded-[28px] bg-white p-7 shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5">
+            <div className="flex items-baseline justify-between mb-6">
+              <h2 className="text-xl font-semibold tracking-[-0.02em] text-black">
+                Quick actions
+              </h2>
+              <span className="font-hand text-lg text-black/55">Your toolkit</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {[
+                {
+                  title: "Mock interview",
+                  desc: "5-stage structured & proctored",
+                  icon: Play,
+                  bg: "bg-[#fa8e66]",
+                  action: () => startProctoredInterview(),
+                },
+                {
+                  title: "Find roles",
+                  desc: "Search & bookmark openings",
+                  icon: Briefcase,
+                  bg: "bg-[#bce6fa]",
+                  action: () => router.push("/jobs"),
+                },
+                {
+                  title: "App tracker",
+                  desc: "Kanban CRM & notes",
+                  icon: Wand2,
+                  bg: "bg-[#e2f298]",
+                  action: () => router.push("/applications"),
+                },
+                {
+                  title: "Resume roast",
+                  desc: "ATS audit & score diffs",
+                  icon: Flame,
+                  bg: "bg-[#f3bd77]",
+                  action: () => router.push("/roast"),
+                },
+              ].map((tile) => (
+                <button
+                  key={tile.title}
+                  type="button"
+                  onClick={tile.action}
+                  className={`${tile.bg} group rounded-[20px] p-5 text-left flex items-center gap-4 transition-transform duration-200 hover:-translate-y-1 cursor-pointer`}
+                >
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/80 text-black">
+                    <tile.icon size={18} strokeWidth={2} />
+                  </span>
+                  <div>
+                    <p className="text-base font-semibold tracking-[-0.02em] text-black">
+                      {tile.title}
+                    </p>
+                    <p className="text-xs font-medium text-black/65">{tile.desc}</p>
+                  </div>
+                </button>
+              ))}
             </div>
           </div>
 
-          {/* Performance Area Chart */}
-          <div className="border-8 border-black bg-white p-8 shadow-[12px_12px_0px_0px_rgba(0,0,0,1)]">
-            <div className="flex items-center justify-between border-b-8 border-black pb-4 mb-8">
-              <div>
-                <h2 className="text-3xl font-black uppercase text-black tracking-tight">
-                  PERFORMANCE <br />
-                  TRENDS
-                </h2>
-              </div>
+          {/* Performance Trends Chart */}
+          <div className="rounded-[28px] bg-white p-7 shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5">
+            <div className="flex items-baseline justify-between mb-6">
+              <h2 className="text-xl font-semibold tracking-[-0.02em] text-black">
+                Performance trends
+              </h2>
+              <span className="text-xs font-mono text-black/50 uppercase">Last 5 attempts</span>
             </div>
-            <div className="h-80 w-full bg-[#FFFBED] border-4 border-black p-4">
+            <div className="h-72 w-full rounded-[20px] bg-[#f7f7f5] p-4 border border-black/5">
               {roleKeys.length === 0 ? (
-                <div className="flex h-full flex-col items-center justify-center border-4 border-dashed border-black bg-white p-6">
-                  <Sparkles size={40} strokeWidth={3} className="mb-4 text-black" />
-                  <p className="text-xl font-black uppercase text-black">NO DATA YET</p>
-                  <p className="text-sm font-bold uppercase text-black/60 mt-2">
-                    TAKE AN INTERVIEW TO SEE STATS
+                <div className="flex h-full flex-col items-center justify-center text-center">
+                  <Sparkles size={28} className="mb-3 text-black/40" />
+                  <p className="text-sm font-semibold text-black">No interview data yet</p>
+                  <p className="text-xs text-black/55 mt-1">
+                    Complete your first mock interview to see score trends.
                   </p>
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={chartData} margin={{ left: -20, right: 10, top: 10, bottom: 0 }}>
+                  <AreaChart data={chartData} margin={{ left: -24, right: 10, top: 10, bottom: 0 }}>
                     <defs>
                       {roleKeys.map((role, idx) => (
                         <linearGradient
@@ -575,46 +543,42 @@ export default function DashboardPage() {
                           x2="0"
                           y2="1"
                         >
-                          <stop offset="0%" stopColor={COLORS[idx % COLORS.length]} stopOpacity={1} />
-                          <stop
-                            offset="100%"
-                            stopColor={COLORS[idx % COLORS.length]}
-                            stopOpacity={0.2}
-                          />
+                          <stop offset="0%" stopColor={COLORS[idx % COLORS.length]} stopOpacity={0.65} />
+                          <stop offset="100%" stopColor={COLORS[idx % COLORS.length]} stopOpacity={0.05} />
                         </linearGradient>
                       ))}
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#000" />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.08)" />
                     <XAxis
                       dataKey="index"
                       tickLine={false}
                       axisLine={false}
-                      tick={{ fill: "#000", fontSize: 12, fontWeight: "900" }}
+                      tick={{ fill: "#6b6b6b", fontSize: 11, fontWeight: 500 }}
                     />
                     <YAxis
                       tickLine={false}
                       axisLine={false}
-                      tick={{ fill: "#000", fontSize: 12, fontWeight: "900" }}
+                      tick={{ fill: "#6b6b6b", fontSize: 11, fontWeight: 500 }}
                       domain={[0, 100]}
                     />
                     <Tooltip
                       contentStyle={{
-                        borderRadius: "0px",
-                        border: "4px solid #000",
-                        backgroundColor: "#EAFF00",
-                        boxShadow: "4px 4px 0px 0px rgba(0,0,0,1)",
-                        textTransform: "uppercase",
-                        fontWeight: "900",
+                        borderRadius: "14px",
+                        border: "1px solid rgba(0,0,0,0.1)",
+                        backgroundColor: "#ffffff",
+                        boxShadow: "0 8px 30px rgba(0,0,0,0.08)",
+                        fontSize: "12px",
+                        fontWeight: 600,
                       }}
                     />
-                    {roleKeys.map((role) => (
+                    {roleKeys.map((role, idx) => (
                       <Area
                         key={role}
-                        type="step"
+                        type="monotone"
                         dataKey={role}
-                        stroke="#000"
+                        stroke={idx === 0 ? "#000000" : COLORS[idx % COLORS.length]}
                         fill={`url(#color${role.replace(/\s/g, "")})`}
-                        strokeWidth={4}
+                        strokeWidth={2}
                         name={role}
                         connectNulls
                       />
@@ -626,23 +590,23 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Right Section: Recent Interviews History */}
+        {/* Recent Battles */}
         <div className="lg:col-span-4">
-          <div className="border-8 border-black bg-white p-8 shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] h-full flex flex-col">
-            <div className="mb-8 border-b-8 border-black pb-4">
-              <h2 className="text-3xl font-black uppercase text-black tracking-tight">
-                RECENT <br />
-                BATTLES
+          <div className="rounded-[28px] bg-white p-7 shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5 h-full flex flex-col">
+            <div className="flex items-baseline justify-between mb-4 pb-4 border-b border-black/10">
+              <h2 className="text-xl font-semibold tracking-[-0.02em] text-black">
+                Recent sessions
               </h2>
+              <span className="font-hand text-lg text-black/55">{interviews.length} total</span>
             </div>
 
             <div className="flex-1 overflow-y-auto">
               {interviews.length === 0 ? (
-                <div className="flex h-full min-h-[200px] flex-col items-center justify-center border-4 border-dashed border-black bg-[#FFFBED] p-6 text-center">
-                  <Play size={40} strokeWidth={3} className="mb-4 text-black" />
-                  <p className="text-xl font-black uppercase text-black">NO HISTORY</p>
-                  <p className="text-sm font-bold uppercase text-black/60 mt-2">
-                    TAKE YOUR FIRST INTERVIEW
+                <div className="flex h-full min-h-[220px] flex-col items-center justify-center text-center px-4">
+                  <Play size={28} className="mb-3 text-black/35" />
+                  <p className="text-sm font-semibold text-black">No history yet</p>
+                  <p className="text-xs text-black/55 mt-1">
+                    Take your first interview to see reports here.
                   </p>
                 </div>
               ) : (
@@ -662,9 +626,9 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => setShowAllInterviews((prev) => !prev)}
-                className="mt-8 w-full border-4 border-black bg-[#EAFF00] py-4 text-xl font-black uppercase text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:translate-y-1 hover:translate-x-1 hover:shadow-none transition-all"
+                className="mt-5 w-full rounded-full border border-black/20 bg-white py-2.5 text-xs font-semibold text-black hover:bg-black hover:text-white transition-colors cursor-pointer"
               >
-                {showAllInterviews ? "SHOW LESS" : `VIEW ALL HISTORY (${interviews.length})`}
+                {showAllInterviews ? "Show less" : `View all history (${interviews.length})`}
               </button>
             )}
           </div>

@@ -3,17 +3,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { experimental_useObject as useObject } from '@ai-sdk/react';
 import {
-    AlertTriangle,
-    ArrowLeft,
-    Check,
-    Flame,
-    History,
-    RotateCcw,
-    Share2,
-    Terminal,
-    TrendingDown,
-    TrendingUp,
-    Upload,
+  AlertTriangle,
+  ArrowLeft,
+  Check,
+  Flame,
+  History,
+  RotateCcw,
+  Share2,
+  Terminal,
+  TrendingDown,
+  TrendingUp,
+  Upload,
 } from 'lucide-react';
 import { z } from 'zod';
 import Link from 'next/link';
@@ -21,429 +21,344 @@ import { MAX_PDF_BYTES } from '@/lib/config';
 import { createSupabaseBrowserClient } from '@/utils/supabase/client';
 
 const roastSchema = z.object({
-    roast_summary: z.string(),
-    burn_score: z.number(),
-    weak_points: z.array(z.string()),
+  roast_summary: z.string(),
+  burn_score: z.number(),
+  weak_points: z.array(z.string()),
 });
 
 type RoastHistoryRow = {
-    id: string;
-    burn_score: number;
-    created_at: string;
+  id: string;
+  burn_score: number;
+  created_at: string;
 };
 
 export default function RoastPage() {
-    const supabase = useMemo(() => createSupabaseBrowserClient(), []);
-    const [file, setFile] = useState<File | null>(null);
-    const [errorMsg, setErrorMsg] = useState<string | null>(null);
-    const [copied, setCopied] = useState(false);
-    const [resetKey, setResetKey] = useState(0);
-    const [roastHistory, setRoastHistory] = useState<RoastHistoryRow[]>([]);
+  const supabase = useMemo(() => createSupabaseBrowserClient(), []);
+  const [file, setFile] = useState<File | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [resetKey, setResetKey] = useState(0);
+  const [roastHistory, setRoastHistory] = useState<RoastHistoryRow[]>([]);
 
-    const { object, submit, isLoading, error } = useObject({
-        api: '/api/roast',
-        schema: roastSchema,
-        id: `roast-${resetKey}`,
-        onError: (err) => {
-            console.error('Roast Error:', err);
-            setErrorMsg(`Roast Failed: ${err.message || 'Unknown error'}`);
-        },
-        onFinish: () => {
-            // Refresh history if signed in
-            void fetchHistory();
-        },
-    });
+  const { object, submit, isLoading, error } = useObject({
+    api: '/api/roast',
+    schema: roastSchema,
+    id: `roast-${resetKey}`,
+    onError: (err) => {
+      console.error('Roast Error:', err);
+      setErrorMsg(`Roast failed: ${err.message || 'Unknown error'}`);
+    },
+    onFinish: () => {
+      void fetchHistory();
+    },
+  });
 
-    const fetchHistory = async () => {
-        try {
-            const {
-                data: { user },
-            } = await supabase.auth.getUser();
-            if (!user) return;
-            const { data } = await supabase
-                .from('roasts')
-                .select('id, burn_score, created_at')
-                .eq('user_id', user.id)
-                .order('created_at', { ascending: false })
-                .limit(5);
-            if (data) setRoastHistory(data as RoastHistoryRow[]);
-        } catch {
-            // Ignore silently for anonymous users or unmigrated tables
-        }
-    };
+  const fetchHistory = async () => {
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data } = await supabase
+        .from('roasts')
+        .select('id, burn_score, created_at')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(5);
+      if (data) setRoastHistory(data as RoastHistoryRow[]);
+    } catch {
+      // ignore
+    }
+  };
 
-    useEffect(() => {
-        void fetchHistory();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+  useEffect(() => {
+    void fetchHistory();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const picked = e.target.files?.[0];
-        if (!picked) return;
-        if (picked.size > MAX_PDF_BYTES) {
-            setFile(null);
-            setErrorMsg('PDF exceeds the 5MB limit. Please upload a smaller file.');
-            return;
-        }
-        setFile(picked);
-        setErrorMsg(null);
-    };
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const picked = e.target.files?.[0];
+    if (!picked) return;
+    if (picked.size > MAX_PDF_BYTES) {
+      setFile(null);
+      setErrorMsg('PDF exceeds the 5MB limit. Please upload a smaller file.');
+      return;
+    }
+    setFile(picked);
+    setErrorMsg(null);
+  };
 
-    const handleRoast = async () => {
-        if (!file) return;
-        setErrorMsg(null);
+  const handleRoast = async () => {
+    if (!file) return;
+    setErrorMsg(null);
+    try {
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = (err) => reject(err);
+      });
+      submit({ fileBase64: base64.split(',')[1] });
+    } catch (err) {
+      console.error('File Read Error:', err);
+      setErrorMsg('Failed to read file.');
+    }
+  };
 
-        try {
-            const base64 = await new Promise<string>((resolve, reject) => {
-                const reader = new FileReader();
-                reader.readAsDataURL(file);
-                reader.onload = () => resolve(reader.result as string);
-                reader.onerror = (err) => reject(err);
-            });
+  const getVerdict = (score: number) => {
+    if (score > 80) return 'Needs serious work';
+    if (score > 50) return 'Mediocre at best';
+    return 'Survivable';
+  };
 
-            const base64Data = base64.split(',')[1];
-            submit({ fileBase64: base64Data });
-        } catch (err) {
-            console.error('File Read Error:', err);
-            setErrorMsg('Failed to read file.');
-        }
-    };
+  const handleShare = async () => {
+    if (!object) return;
+    const score = object.burn_score ?? 0;
+    const points = (object.weak_points ?? [])
+      .filter(Boolean)
+      .map((p) => `- ${p}`)
+      .join('\n');
+    const shareText = [
+      `AUTHIN RESUME ROAST`,
+      `Burn Score: ${score}/100 (${getVerdict(score)})`,
+      ``,
+      object.roast_summary ?? '',
+      points ? `\nWeak Points:\n${points}` : '',
+    ].join('\n');
 
-    const getVerdict = (score: number) => {
-        if (score > 80) return 'CRITICAL FAILURE';
-        if (score > 50) return 'MEDIOCRE AT BEST';
-        return 'SURVIVABLE';
-    };
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Authin Resume Roast', text: shareText });
+        return;
+      }
+    } catch {
+      // fall back to clipboard
+    }
 
-    const handleShare = async () => {
-        if (!object) return;
-        const score = object.burn_score ?? 0;
-        const points = (object.weak_points ?? [])
-            .filter(Boolean)
-            .map((p) => `- ${p}`)
-            .join('\n');
-        const shareText = [
-            `AUTHIN RESUME ROAST`,
-            `Burn Score: ${score}/100 (${getVerdict(score)})`,
-            ``,
-            `Summary:`,
-            object.roast_summary ?? '',
-            points ? `\nWeak Points:\n${points}` : '',
-        ].join('\n');
+    try {
+      await navigator.clipboard.writeText(shareText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch (err) {
+      console.error('Clipboard copy failed:', err);
+      setErrorMsg('Could not copy roast summary to clipboard.');
+    }
+  };
 
-        try {
-            if (navigator.share) {
-                await navigator.share({
-                    title: 'Authin Resume Roast',
-                    text: shareText,
-                });
-                return;
-            }
-        } catch {
-            // Fall back to clipboard if share dismissed or unsupported
-        }
+  const handleReset = () => {
+    setFile(null);
+    setErrorMsg(null);
+    setCopied(false);
+    setResetKey((k) => k + 1);
+  };
 
-        try {
-            await navigator.clipboard.writeText(shareText);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2500);
-        } catch (err) {
-            console.error('Clipboard copy failed:', err);
-            setErrorMsg('Could not copy roast summary to clipboard.');
-        }
-    };
+  const burnColor = (score: number) => {
+    if (score < 50) return 'text-[#bce6fa]';
+    if (score < 80) return 'text-[#c4f041]';
+    return 'text-[#fa8e66]';
+  };
 
-    const handleReset = () => {
-        setFile(null);
-        setErrorMsg(null);
-        setCopied(false);
-        setResetKey((k) => k + 1);
-    };
+  return (
+    <div className="min-h-screen bg-[#f0f0f0] loopsii-grid-paper text-black px-4 py-8 md:p-12 selection:bg-[#c4f041] selection:text-black">
+      <div className="max-w-5xl mx-auto space-y-10">
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center gap-2 rounded-full border border-black/15 bg-white px-4 py-2 text-xs font-semibold text-black hover:bg-black hover:text-white transition-colors"
+        >
+          <ArrowLeft size={14} /> Back to dashboard
+        </Link>
 
-    const burnColor = (score: number) => {
-        if (score < 50) return 'text-[#00E5FF]';
-        if (score < 80) return 'text-[#EAFF00]';
-        return 'text-[#FF3366]';
-    };
-
-    return (
-        <div className="min-h-screen bg-[#FFFBED] text-black font-sans p-4 md:p-10 relative overflow-y-auto selection:bg-[#FF3366] selection:text-white">
-            {/* Brutalist Grid Background */}
-            <div
-                className="pointer-events-none absolute inset-0 opacity-10"
-                style={{
-                    backgroundImage: 'radial-gradient(#000 2px, transparent 2px)',
-                    backgroundSize: '40px 40px',
-                }}
-            />
-
-            {/* Back Button */}
-            <Link
-                href="/dashboard"
-                className="absolute top-6 left-6 z-50 flex items-center gap-2 border-4 border-black bg-white px-4 py-2 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-1 hover:translate-y-1 transition-all text-black"
-            >
-                <ArrowLeft className="w-5 h-5 stroke-[3]" />
-                <span className="font-black uppercase tracking-widest text-sm">ABORT</span>
-            </Link>
-
-            <main className="max-w-5xl mx-auto relative z-10 flex flex-col items-center gap-12 pt-20 md:pt-10 pb-16">
-                {/* Header */}
-                <div className="text-center space-y-4 border-b-8 border-black pb-8 w-full animate-in fade-in slide-in-from-top-10 duration-700">
-                    <h1 className="text-5xl md:text-8xl font-black tracking-tighter uppercase text-black hover:scale-105 transition-transform cursor-default">
-                        THE{' '}
-                        <span className="bg-[#FF3366] text-white px-2 md:px-4 border-4 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] md:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] inline-block hover:-rotate-3 transition-transform">
-                            ROAST
-                        </span>
-                    </h1>
-                    <p className="bg-[#EAFF00] border-4 border-black inline-block px-4 py-2 text-black font-black uppercase tracking-widest text-lg shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all">
-                        BRUTAL CAREER COACHING
-                    </p>
-                </div>
-
-                {/* Error Message */}
-                {(error || errorMsg) && (
-                    <div className="w-full max-w-2xl bg-white border-8 border-black shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] p-6 flex items-center gap-4 text-black">
-                        <div className="bg-[#FF3366] p-3 border-4 border-black text-white">
-                            <AlertTriangle className="w-8 h-8 stroke-[3]" />
-                        </div>
-                        <p className="text-xl font-black uppercase">
-                            {errorMsg || 'AN UNEXPECTED ERROR OCCURRED. CHECK CONSOLE.'}
-                        </p>
-                    </div>
-                )}
-
-                {/* Input Zone */}
-                {!isLoading && !object && (
-                    <div className="w-full max-w-2xl border-8 border-black bg-white shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] md:shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] p-6 md:p-12 flex flex-col items-center justify-center gap-8 hover:-translate-y-2 hover:shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] md:hover:shadow-[20px_20px_0px_0px_rgba(0,0,0,1)] transition-all cursor-pointer group">
-                        <input
-                            type="file"
-                            accept=".pdf,application/pdf"
-                            onChange={handleFileChange}
-                            className="hidden"
-                            id="resume-upload"
-                        />
-                        <label
-                            htmlFor="resume-upload"
-                            className="flex flex-col items-center cursor-pointer w-full"
-                        >
-                            <div className="border-4 border-black bg-[#EAFF00] p-6 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] group-hover:bg-[#00E5FF] group-hover:scale-110 group-hover:rotate-6 transition-all duration-300">
-                                <Upload
-                                    className="w-12 h-12 md:w-16 md:h-16 text-black"
-                                    strokeWidth={3}
-                                />
-                            </div>
-                            <span className="text-2xl md:text-3xl text-black mt-8 font-black uppercase tracking-tight text-center">
-                                {file ? file.name : 'DROP RESUME PDF HERE'}
-                            </span>
-                            <span className="text-xs font-bold uppercase text-black/60 mt-2">
-                                MAX 5MB PDF • GROUNDED IN DETERMINISTIC ATS CHECKS
-                            </span>
-                        </label>
-
-                        {file && (
-                            <button
-                                onClick={() => void handleRoast()}
-                                className="mt-4 px-10 py-5 bg-[#FF3366] text-white font-black uppercase text-2xl border-4 border-black shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-1.5 hover:translate-y-1.5 active:scale-95 transition-all w-full"
-                            >
-                                IGNITE ROAST
-                            </button>
-                        )}
-                    </div>
-                )}
-
-                {/* Loading State */}
-                {isLoading && !object && (
-                    <div className="flex flex-col items-center gap-8 border-8 border-black bg-[#EAFF00] p-16 shadow-[12px_12px_0px_0px_rgba(0,0,0,1)]">
-                        <div className="border-4 border-black bg-white p-6 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]">
-                            <Terminal className="w-20 h-20 text-black animate-spin" strokeWidth={3} />
-                        </div>
-                        <p className="text-4xl text-black font-black uppercase tracking-tight blinking-cursor">
-                            SCANNING LIES...
-                        </p>
-                    </div>
-                )}
-
-                {/* Result View */}
-                {object && (
-                    <div className="w-full grid md:grid-cols-2 gap-10 animate-in fade-in slide-in-from-bottom-10 duration-700">
-                        {/* Left: Burn Score */}
-                        <div className="border-8 border-black bg-black p-10 flex flex-col items-center justify-center text-center relative shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] group hover:-translate-y-2 hover:shadow-[16px_16px_0px_0px_rgba(0,0,0,1)] transition-all">
-                            <div className="border-4 border-black bg-white p-6 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] mb-8 group-hover:bg-[#FF3366] group-hover:text-white transition-colors text-black">
-                                <Flame className="w-24 h-24 stroke-[3]" />
-                            </div>
-                            <h2 className="text-4xl font-black uppercase text-white mb-2">
-                                BURN SCORE
-                            </h2>
-                            <div
-                                className={`text-9xl font-black tracking-tighter ${burnColor(
-                                    object?.burn_score ?? 0
-                                )} drop-shadow-[4px_4px_0px_rgba(255,255,255,1)]`}
-                            >
-                                {object?.burn_score ?? 0}
-                            </div>
-                            <p className="bg-white border-4 border-black px-4 py-2 text-black font-black text-xl mt-8 uppercase tracking-widest shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                                {getVerdict(object?.burn_score ?? 0)}
-                            </p>
-                        </div>
-
-                        {/* Right: The Breakdown */}
-                        <div className="space-y-8">
-                            <div className="bg-white border-8 border-black shadow-[12px_12px_0px_0px_rgba(0,0,0,1)]">
-                                <div className="bg-[#00E5FF] border-b-8 border-black p-6">
-                                    <h3 className="text-3xl font-black text-black flex items-center gap-4 uppercase tracking-tight">
-                                        <div className="bg-white border-4 border-black p-2 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                                            <Terminal className="w-8 h-8 stroke-[3]" />
-                                        </div>
-                                        SUMMARY
-                                    </h3>
-                                </div>
-                                <div className="p-8">
-                                    <p className="text-black font-bold text-xl leading-relaxed uppercase">
-                                        {object.roast_summary}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="bg-white border-8 border-black shadow-[12px_12px_0px_0px_rgba(0,0,0,1)]">
-                                <div className="bg-[#FF3366] border-b-8 border-black p-6">
-                                    <h3 className="text-3xl font-black text-white flex items-center gap-4 uppercase tracking-tight">
-                                        <div className="bg-white border-4 border-black p-2 text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                                            <AlertTriangle className="w-8 h-8 stroke-[3]" />
-                                        </div>
-                                        WEAK POINTS
-                                    </h3>
-                                </div>
-                                <div className="p-8">
-                                    <ul className="space-y-4">
-                                        {object.weak_points?.map((point, i) => (
-                                            <li
-                                                key={i}
-                                                className="flex items-start gap-4 text-black font-bold text-lg uppercase border-l-8 border-black pl-4"
-                                            >
-                                                <span className="text-[#FF3366] text-3xl leading-none -mt-1 font-black">
-                                                    X
-                                                </span>
-                                                {point}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                            </div>
-
-                            <div className="grid sm:grid-cols-2 gap-4">
-                                <button
-                                    type="button"
-                                    onClick={() => void handleShare()}
-                                    className="w-full py-5 bg-[#EAFF00] border-8 border-black text-black font-black text-xl uppercase flex items-center justify-center gap-3 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-2 hover:translate-y-2 transition-all"
-                                >
-                                    {copied ? (
-                                        <>
-                                            <Check className="w-7 h-7 stroke-[3]" /> COPIED!
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Share2 className="w-7 h-7 stroke-[3]" /> SHARE DATA
-                                        </>
-                                    )}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleReset}
-                                    className="w-full py-5 bg-white border-8 border-black text-black font-black text-xl uppercase flex items-center justify-center gap-3 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] hover:bg-black hover:text-white hover:shadow-none hover:translate-x-2 hover:translate-y-2 transition-all"
-                                >
-                                    <RotateCcw className="w-7 h-7 stroke-[3]" /> ROAST ANOTHER
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                )}
-
-                {/* Roast History & Score Diffs (Signed-in Users) */}
-                {roastHistory.length > 0 && (
-                    <div className="w-full border-8 border-black bg-white shadow-[12px_12px_0px_0px_rgba(0,0,0,1)]">
-                        <div className="bg-[#7B61FF] border-b-8 border-black p-6 flex items-center gap-4">
-                            <div className="border-4 border-black bg-white p-2 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                                <History className="w-7 h-7 stroke-[3] text-black" />
-                            </div>
-                            <div>
-                                <h3 className="text-2xl md:text-3xl font-black uppercase text-white tracking-tight">
-                                    ROAST HISTORY &amp; SCORE PROGRESS
-                                </h3>
-                                <p className="text-xs font-bold uppercase text-white/80">
-                                    LOWER BURN SCORE = STRONGER RESUME
-                                </p>
-                            </div>
-                        </div>
-                        <div className="p-6 space-y-4">
-                            {roastHistory.map((row, idx) => {
-                                const prev = roastHistory[idx + 1];
-                                const delta = prev ? prev.burn_score - row.burn_score : null; // positive = improved (burn dropped)
-                                return (
-                                    <div
-                                        key={row.id}
-                                        className="flex flex-wrap items-center justify-between gap-4 border-4 border-black bg-[#FFFBED] p-4 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
-                                    >
-                                        <div>
-                                            <p className="text-base font-black uppercase text-black">
-                                                ROAST #{roastHistory.length - idx}
-                                            </p>
-                                            <p className="text-xs font-bold uppercase text-black/60">
-                                                {new Date(row.created_at).toLocaleDateString(undefined, {
-                                                    month: 'short',
-                                                    day: 'numeric',
-                                                    year: 'numeric',
-                                                })}
-                                            </p>
-                                        </div>
-                                        <div className="flex items-center gap-3">
-                                            {delta !== null && delta !== 0 && (
-                                                <span
-                                                    className={`inline-flex items-center gap-1 border-2 border-black px-3 py-1 text-xs font-black uppercase ${
-                                                        delta > 0
-                                                            ? 'bg-[#00E5FF] text-black'
-                                                            : 'bg-[#FF3366] text-white'
-                                                    }`}
-                                                >
-                                                    {delta > 0 ? (
-                                                        <>
-                                                            <TrendingDown size={14} strokeWidth={3} />
-                                                            IMPROVED BY {delta} PTS
-                                                        </>
-                                                    ) : (
-                                                        <>
-                                                            <TrendingUp size={14} strokeWidth={3} />
-                                                            WORSE BY {Math.abs(delta)} PTS
-                                                        </>
-                                                    )}
-                                                </span>
-                                            )}
-                                            <span className="border-4 border-black bg-black text-[#EAFF00] px-4 py-1 text-lg font-black uppercase">
-                                                {row.burn_score}/100
-                                            </span>
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </div>
-                )}
-            </main>
-
-            <style jsx global>{`
-                .blinking-cursor:after {
-                    content: '_';
-                    animation: blink 1s step-end infinite;
-                }
-                @keyframes blink {
-                    0%,
-                    100% {
-                        opacity: 1;
-                    }
-                    50% {
-                        opacity: 0;
-                    }
-                }
-            `}</style>
+        {/* Header */}
+        <div className="text-center space-y-2 pb-4">
+          <p className="font-hand text-3xl text-black/70">Brutal career coaching</p>
+          <h1 className="text-5xl md:text-7xl font-semibold tracking-[-0.035em] text-black">
+            The Roast
+          </h1>
+          <p className="text-sm text-black/60 max-w-md mx-auto pt-1">
+            Grounded in deterministic ATS checks. Upload a PDF to get your honest burn score and weak points.
+          </p>
         </div>
-    );
+
+        {(error || errorMsg) && (
+          <div className="max-w-2xl mx-auto rounded-[20px] bg-[#fa8e66] p-5 flex items-center gap-3 text-black">
+            <AlertTriangle size={20} className="shrink-0" />
+            <p className="text-sm font-medium">
+              {errorMsg || 'An unexpected error occurred. Please try again.'}
+            </p>
+          </div>
+        )}
+
+        {/* Upload Zone */}
+        {!isLoading && !object && (
+          <div className="max-w-xl mx-auto rounded-[32px] bg-white p-10 md:p-12 shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5 flex flex-col items-center gap-6">
+            <input
+              type="file"
+              accept=".pdf,application/pdf"
+              onChange={handleFileChange}
+              className="hidden"
+              id="resume-upload"
+            />
+            <label
+              htmlFor="resume-upload"
+              className="flex flex-col items-center cursor-pointer w-full text-center group"
+            >
+              <div className="h-16 w-16 rounded-full bg-[#c4f041] flex items-center justify-center group-hover:scale-105 transition-transform">
+                <Upload size={26} className="text-black" strokeWidth={2} />
+              </div>
+              <span className="text-xl font-semibold tracking-tight text-black mt-6">
+                {file ? file.name : 'Drop your resume PDF here'}
+              </span>
+              <span className="text-xs font-mono text-black/50 uppercase mt-2">
+                Max 5MB · Emails &amp; phones redacted before AI
+              </span>
+            </label>
+
+            {file && (
+              <button
+                type="button"
+                onClick={() => void handleRoast()}
+                className="w-full rounded-full bg-black py-3.5 text-sm font-semibold text-white hover:bg-[#1e1e1e] transition-colors cursor-pointer"
+              >
+                Ignite roast
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Loading */}
+        {isLoading && !object && (
+          <div className="max-w-md mx-auto rounded-[32px] bg-[#c4f041] p-12 text-center shadow-[0_4px_45px_rgba(0,0,0,0.05)] space-y-4">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-white">
+              <Terminal size={24} className="animate-spin text-black" />
+            </div>
+            <p className="text-xl font-semibold tracking-tight text-black">
+              Scanning your resume...
+            </p>
+          </div>
+        )}
+
+        {/* Results */}
+        {object && (
+          <div className="grid md:grid-cols-[0.8fr_1.2fr] gap-6 items-start">
+            <div className="rounded-[32px] bg-[#111111] text-white p-10 flex flex-col items-center justify-center text-center min-h-[360px] shadow-[0_8px_40px_rgba(0,0,0,0.12)]">
+              <Flame size={36} className="text-[#fa8e66] mb-4" strokeWidth={1.8} />
+              <span className="text-[10px] font-mono uppercase tracking-[0.08em] text-white/55">
+                Burn score
+              </span>
+              <p className={`text-8xl font-semibold tracking-[-0.05em] mt-2 ${burnColor(object.burn_score ?? 0)}`}>
+                {object.burn_score ?? 0}
+              </p>
+              <span className="mt-5 rounded-full bg-white/10 px-4 py-1 text-xs font-mono uppercase text-white/85">
+                {getVerdict(object.burn_score ?? 0)}
+              </span>
+            </div>
+
+            <div className="space-y-5">
+              <div className="rounded-[28px] bg-white p-7 shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5">
+                <p className="font-hand text-xl text-black/60 mb-1">Summary</p>
+                <p className="text-base text-black/85 leading-relaxed">{object.roast_summary}</p>
+              </div>
+
+              <div className="rounded-[28px] bg-white p-7 shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5">
+                <p className="font-hand text-xl text-black/60 mb-3">Weak points</p>
+                <ul className="divide-y divide-black/10">
+                  {object.weak_points?.map((point, i) => (
+                    <li key={i} className="flex items-start gap-3 py-3 text-sm text-black/85">
+                      <span className="loopsii-bullet mt-2" />
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => void handleShare()}
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#c4f041] py-3 text-xs font-semibold text-black hover:bg-black hover:text-white transition-colors cursor-pointer"
+                >
+                  {copied ? (
+                    <>
+                      <Check size={14} /> Copied!
+                    </>
+                  ) : (
+                    <>
+                      <Share2 size={14} /> Share result
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-black/20 bg-white py-3 text-xs font-semibold text-black hover:bg-black hover:text-white transition-colors cursor-pointer"
+                >
+                  <RotateCcw size={14} /> Roast another
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Roast History */}
+        {roastHistory.length > 0 && (
+          <div className="rounded-[28px] bg-white p-7 shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5 space-y-5">
+            <div className="flex items-baseline justify-between pb-3 border-b border-black/10">
+              <div className="flex items-center gap-2.5">
+                <History size={18} />
+                <h3 className="text-lg font-semibold text-black">Roast history &amp; progress</h3>
+              </div>
+              <span className="text-[10px] font-mono uppercase text-black/50">
+                Lower burn = better
+              </span>
+            </div>
+
+            <div className="divide-y divide-black/10">
+              {roastHistory.map((row, idx) => {
+                const prev = roastHistory[idx + 1];
+                const delta = prev ? prev.burn_score - row.burn_score : null;
+                return (
+                  <div key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-3.5">
+                    <div>
+                      <p className="text-sm font-semibold text-black">
+                        Roast #{roastHistory.length - idx}
+                      </p>
+                      <p className="text-[11px] font-mono text-black/50">
+                        {new Date(row.created_at).toLocaleDateString(undefined, {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      {delta !== null && delta !== 0 && (
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-mono ${
+                            delta > 0 ? 'bg-[#c4f041] text-black' : 'bg-[#fa8e66] text-black'
+                          }`}
+                        >
+                          {delta > 0 ? (
+                            <>
+                              <TrendingDown size={11} /> Improved {delta} pts
+                            </>
+                          ) : (
+                            <>
+                              <TrendingUp size={11} /> Worse {Math.abs(delta)} pts
+                            </>
+                          )}
+                        </span>
+                      )}
+                      <span className="rounded-full bg-black text-white px-3 py-1 text-xs font-mono">
+                        {row.burn_score}/100
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }

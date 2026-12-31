@@ -110,42 +110,40 @@ export default async function JobsPage({ searchParams }: Props) {
   const internshipsOnly = internships === "true";
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-12">
-      <div className="flex flex-col gap-10 mt-4">
-        <JobSearchForm
-          initialQuery={q}
-          initialLocation={location}
-          initialInternshipsOnly={internshipsOnly}
-        />
+    <div className="w-full max-w-7xl mx-auto space-y-8">
+      <JobSearchForm
+        initialQuery={q}
+        initialLocation={location}
+        initialInternshipsOnly={internshipsOnly}
+      />
 
-        <Suspense
-          key={`${q}-${location}-${internships}`}
-          fallback={
-            <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
-              {[1, 2, 3, 4].map((i) => (
-                <div
-                  key={i}
-                  className="h-64 w-full animate-pulse border-8 border-black bg-white p-8 flex flex-col justify-between shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]"
-                >
-                  <div>
-                    <div className="h-8 w-3/4 bg-black/10 border-4 border-black/20 mb-4" />
-                    <div className="h-4 w-1/2 bg-black/10 border-2 border-black/20" />
-                  </div>
-                  <div className="flex justify-between border-t-8 border-black/10 pt-6">
-                    <div className="h-6 w-16 bg-black/10" />
-                    <div className="flex gap-4">
-                      <div className="h-12 w-32 bg-black/10 border-4 border-black/20" />
-                      <div className="h-12 w-32 bg-black/10 border-4 border-black/20" />
-                    </div>
+      <Suspense
+        key={`${q}-${location}-${internships}`}
+        fallback={
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            {[1, 2, 3, 4].map((i) => (
+              <div
+                key={i}
+                className="h-56 w-full animate-pulse rounded-[24px] bg-white p-7 border border-black/5 shadow-[0_4px_35px_rgba(0,0,0,0.04)] flex flex-col justify-between"
+              >
+                <div className="space-y-3">
+                  <div className="h-6 w-2/3 rounded-full bg-black/8" />
+                  <div className="h-4 w-1/3 rounded-full bg-black/6" />
+                </div>
+                <div className="flex justify-between border-t border-black/8 pt-4">
+                  <div className="h-4 w-16 rounded-full bg-black/6" />
+                  <div className="flex gap-2">
+                    <div className="h-8 w-20 rounded-full bg-black/8" />
+                    <div className="h-8 w-20 rounded-full bg-black/8" />
                   </div>
                 </div>
-              ))}
-            </div>
-          }
-        >
-          <JobsContent query={q} loc={location} internshipsOnly={internshipsOnly} />
-        </Suspense>
-      </div>
+              </div>
+            ))}
+          </div>
+        }
+      >
+        <JobsContent query={q} loc={location} internshipsOnly={internshipsOnly} />
+      </Suspense>
     </div>
   );
 }

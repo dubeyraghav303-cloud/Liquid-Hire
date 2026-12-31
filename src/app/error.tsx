@@ -15,30 +15,28 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <div className="min-h-screen bg-[#FFFBED] text-black flex items-center justify-center p-6 selection:bg-[#FF3366] selection:text-white">
-      <div className="max-w-xl w-full border-8 border-black bg-white p-10 text-center shadow-[16px_16px_0px_0px_rgba(0,0,0,1)] space-y-6">
-        <span className="inline-block border-4 border-black bg-[#FF3366] text-white px-4 py-1 text-sm font-black uppercase tracking-widest shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-          SYSTEM ERROR
+    <div className="min-h-screen bg-[#f0f0f0] text-black flex items-center justify-center p-6 selection:bg-[#c4f041] selection:text-black">
+      <div className="max-w-md w-full rounded-[36px] bg-white p-10 text-center shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5 space-y-5">
+        <span className="inline-block rounded-full bg-[#fa8e66] px-3 py-1 text-[10px] font-mono uppercase text-black">
+          System error
         </span>
-        <h1 className="text-4xl md:text-5xl font-black uppercase tracking-tighter">
-          SOMETHING BROKE
-        </h1>
-        <p className="text-sm font-bold uppercase text-black/70">
+        <h1 className="text-3xl font-semibold tracking-[-0.03em]">Something went wrong</h1>
+        <p className="text-xs text-black/60">
           {error.message || "An unexpected error occurred."}
         </p>
-        <div className="flex flex-wrap justify-center gap-4 pt-4">
+        <div className="flex flex-wrap justify-center gap-3 pt-3">
           <button
             type="button"
             onClick={() => reset()}
-            className="border-4 border-black bg-[#EAFF00] px-6 py-3 text-base font-black uppercase shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-1 hover:translate-y-1 transition-all"
+            className="rounded-full bg-black px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#1e1e1e] transition-colors cursor-pointer"
           >
-            TRY AGAIN
+            Try again
           </button>
           <Link
             href="/"
-            className="border-4 border-black bg-white px-6 py-3 text-base font-black uppercase shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-1 hover:translate-y-1 transition-all"
+            className="rounded-full border border-black/20 px-6 py-2.5 text-xs font-semibold text-black hover:bg-[#f7f7f5] transition-colors"
           >
-            HOME
+            Home
           </Link>
         </div>
       </div>

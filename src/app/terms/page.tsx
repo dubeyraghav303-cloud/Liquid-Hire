@@ -9,46 +9,40 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-[#FFFBED] text-black px-4 py-12 md:px-10 selection:bg-[#FF3366] selection:text-white">
-      <div className="mx-auto max-w-4xl space-y-8">
+    <div className="min-h-screen bg-[#f0f0f0] text-black px-4 py-12 md:px-10 selection:bg-[#c4f041] selection:text-black">
+      <div className="mx-auto max-w-3xl space-y-6">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 border-4 border-black bg-white px-4 py-2 text-sm font-black uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-1 hover:translate-y-1 transition-all"
+          className="inline-flex items-center gap-2 rounded-full border border-black/15 bg-white px-4 py-2 text-xs font-semibold text-black hover:bg-black hover:text-white transition-colors"
         >
-          <ArrowLeft size={16} strokeWidth={3} /> BACK HOME
+          <ArrowLeft size={14} /> Back home
         </Link>
 
-        <div className="border-8 border-black bg-white p-8 md:p-12 shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] space-y-8">
-          <div className="border-b-8 border-black pb-6 flex items-center gap-4">
-            <div className="border-4 border-black bg-[#EAFF00] p-3 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-              <FileText size={28} strokeWidth={3} />
-            </div>
+        <div className="rounded-[36px] bg-white p-8 md:p-12 shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5 space-y-8">
+          <div className="border-b border-black/10 pb-6 flex items-center gap-4">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#e2f298]">
+              <FileText size={22} />
+            </span>
             <div>
-              <h1 className="text-4xl md:text-5xl font-black uppercase tracking-tighter">
+              <h1 className="text-3xl md:text-4xl font-semibold tracking-[-0.03em]">
                 Terms of Service
               </h1>
-              <p className="text-xs font-bold uppercase text-black/60 mt-1">
-                Last updated: January 1, 2027
-              </p>
+              <p className="text-xs font-mono text-black/50 mt-0.5">Last updated: January 1, 2027</p>
             </div>
           </div>
 
-          <section className="space-y-3">
-            <h2 className="text-2xl font-black uppercase bg-[#00E5FF] inline-block px-3 py-1 border-4 border-black">
-              1. Service Description
-            </h2>
-            <p className="text-base font-bold text-black/80 leading-relaxed">
+          <section className="space-y-2">
+            <h2 className="text-lg font-semibold">1. Service description</h2>
+            <p className="text-sm text-black/75 leading-relaxed">
               Authin provides career preparation tools including mock interviews, deterministic ATS
               resume diagnostics, resume roasts, job search aggregation, resume tailoring, and an
               application tracking workspace.
             </p>
           </section>
 
-          <section className="space-y-3">
-            <h2 className="text-2xl font-black uppercase bg-[#EAFF00] inline-block px-3 py-1 border-4 border-black">
-              2. AI Feedback Disclaimer
-            </h2>
-            <p className="text-base font-bold text-black/80 leading-relaxed">
+          <section className="space-y-2">
+            <h2 className="text-lg font-semibold">2. AI feedback disclaimer</h2>
+            <p className="text-sm text-black/75 leading-relaxed">
               Interview scores, resume critiques, and tailored bullet points are generated for
               coaching and preparation purposes only. Authin does not guarantee interviews, job
               offers, or hiring outcomes, and you are responsible for verifying the accuracy of any
@@ -56,22 +50,18 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <section className="space-y-3">
-            <h2 className="text-2xl font-black uppercase bg-[#FF3366] text-white inline-block px-3 py-1 border-4 border-black">
-              3. Acceptable Use &amp; Plans
-            </h2>
-            <p className="text-base font-bold text-black/80 leading-relaxed">
+          <section className="space-y-2">
+            <h2 className="text-lg font-semibold">3. Acceptable use &amp; plans</h2>
+            <p className="text-sm text-black/75 leading-relaxed">
               You agree not to abuse, scrape, reverse-engineer, overload, or bypass rate limits on
               Authin APIs. We may enforce fair-use quotas on Starter and Pro plans and reserve the
               right to suspend accounts engaging in automated abuse or malicious uploads.
             </p>
           </section>
 
-          <section className="space-y-3">
-            <h2 className="text-2xl font-black uppercase bg-white inline-block px-3 py-1 border-4 border-black">
-              4. Account Responsibility
-            </h2>
-            <p className="text-base font-bold text-black/80 leading-relaxed">
+          <section className="space-y-2">
+            <h2 className="text-lg font-semibold">4. Account responsibility</h2>
+            <p className="text-sm text-black/75 leading-relaxed">
               You are responsible for maintaining the confidentiality of your login credentials and
               all activity occurring under your account. External job links direct to third-party
               websites governed by their own terms and privacy policies.

@@ -6,104 +6,128 @@ import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 
 export default function UserHeader() {
-    const supabase = useMemo(() => createSupabaseBrowserClient(), []);
-    const router = useRouter();
-    const [showDropdown, setShowDropdown] = useState(false);
-    const [profile, setProfile] = useState<{ full_name: string; target_role: string; avatar_url?: string } | null>({
-        full_name: "User",
-        target_role: "Candidate",
-        avatar_url: ""
-    });
+  const supabase = useMemo(() => createSupabaseBrowserClient(), []);
+  const router = useRouter();
+  const [showDropdown, setShowDropdown] = useState(false);
+  const [profile, setProfile] = useState<{
+    full_name: string;
+    target_role: string;
+    avatar_url?: string;
+  }>({
+    full_name: "User",
+    target_role: "Candidate",
+    avatar_url: "",
+  });
 
-    useEffect(() => {
-        const fetchProfile = async () => {
-            const { data: { user } } = await supabase.auth.getUser();
-            if (!user) return;
+  useEffect(() => {
+    const fetchProfile = async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
 
-            const { data } = await supabase
-                .from("profiles")
-                .select("full_name, target_role, avatar_url")
-                .eq("id", user.id)
-                .maybeSingle();
+      const { data } = await supabase
+        .from("profiles")
+        .select("full_name, target_role, avatar_url")
+        .eq("id", user.id)
+        .maybeSingle();
 
-            if (data) {
-                setProfile({
-                    full_name: data.full_name || "User",
-                    target_role: data.target_role || "Candidate",
-                    avatar_url: data.avatar_url || ""
-                });
-            }
-        };
-
-        fetchProfile();
-    }, [supabase]);
-
-    const initials = profile?.full_name
-        ? profile.full_name.split(" ").map(n => n[0]).join("").slice(0, 2).toUpperCase()
-        : "AU";
-
-    const handleLogout = async () => {
-        await supabase.auth.signOut();
-        router.push('/login');
+      if (data) {
+        setProfile({
+          full_name: data.full_name || "User",
+          target_role: data.target_role || "Candidate",
+          avatar_url: data.avatar_url || "",
+        });
+      }
     };
 
-    return (
-        <header className="sticky top-0 z-10 flex items-center justify-between border-b-8 border-black bg-[#00E5FF] px-5 py-4 shadow-[0px_8px_0px_0px_rgba(0,0,0,1)]">
-            {/* Logo/Title */}
-            <div className="flex items-center gap-4">
-                <img src="/logo.png" alt="Authin Logo" className="h-10 w-10 border-4 border-black bg-white object-contain shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]" />
-                <div className="flex flex-col">
-                  <span className="text-2xl font-black uppercase text-black tracking-tighter leading-none">Authin</span>
-                  <span className="bg-[#EAFF00] border-2 border-black px-2 py-0.5 text-xs font-bold uppercase text-black w-fit mt-1">DASHBOARD</span>
-                </div>
-            </div>
+    void fetchProfile();
+  }, [supabase]);
 
-            <div className="flex items-center gap-4">
-                <div className="relative">
-                    <button onClick={() => setShowDropdown(!showDropdown)} className="flex items-center gap-3 border-4 border-black bg-white px-3 py-1.5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:translate-x-1 active:translate-y-1 active:shadow-none transition-all">
-                        <div className="h-10 w-10 overflow-hidden border-2 border-black bg-black">
-                            {profile?.avatar_url ? (
-                                <img src={profile.avatar_url} alt="Profile" className="h-full w-full object-cover" />
-                            ) : (
-                                <div className="flex h-full w-full items-center justify-center bg-[#FF3366] text-sm font-black text-white uppercase">
-                                    {initials}
-                                </div>
-                            )}
-                        </div>
-                        <div className="hidden leading-none md:block text-left uppercase">
-                            <p className="text-sm font-black text-black">
-                                {profile?.full_name || "LOADING..."}
-                            </p>
-                            <p className="text-xs font-bold text-black/70">
-                                {profile?.target_role || "..."}
-                            </p>
-                        </div>
-                    </button>
-                    {showDropdown && (
-                        <div className="absolute right-0 top-full mt-3 w-56 border-4 border-black bg-white p-4 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] z-50">
-                            <p className="text-lg font-black uppercase text-black truncate">{profile?.full_name}</p>
-                            <p className="text-sm font-bold uppercase text-black/60 mb-4 truncate">{profile?.target_role}</p>
-                            <button
-                                onClick={() => {
-                                    setShowDropdown(false);
-                                    router.push('/settings');
-                                }}
-                                className="w-full border-4 border-black bg-[#EAFF00] py-2.5 text-sm font-black uppercase text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-1 hover:translate-y-1 transition-all"
-                            >
-                                EDIT PROFILE
-                            </button>
-                        </div>
-                    )}
-                </div>
+  const initials = profile.full_name
+    ? profile.full_name
+        .split(" ")
+        .map((n) => n[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase()
+    : "AU";
 
-                <button
-                    onClick={handleLogout}
-                    title="Log Out"
-                    className="h-12 w-12 border-4 border-black bg-white text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:bg-[#FF3366] hover:text-white hover:shadow-none hover:translate-x-1 hover:translate-y-1 flex items-center justify-center transition-all"
-                >
-                    <LogOut size={20} strokeWidth={3} />
-                </button>
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    router.push("/login");
+  };
+
+  return (
+    <header className="sticky top-0 z-30 flex items-center justify-between border-b border-black/10 bg-[#f0f0f0]/80 backdrop-blur-md px-4 sm:px-6 lg:px-8 py-3.5">
+      <div className="flex items-center gap-3">
+        <img
+          src="/logo.png"
+          alt="Authin Logo"
+          className="h-8 w-8 rounded-full border border-black/15 bg-white object-contain lg:hidden"
+        />
+        <div className="flex items-baseline gap-2.5">
+          <span className="text-lg font-bold tracking-[-0.04em] uppercase text-black">
+            Authin
+          </span>
+          <span className="hidden sm:inline font-hand text-lg text-black/60 leading-none">
+            Workspace
+          </span>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setShowDropdown(!showDropdown)}
+            className="flex items-center gap-2.5 rounded-full border border-black/15 bg-white pl-1.5 pr-3.5 py-1 shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:border-black/30 transition-colors cursor-pointer"
+          >
+            <div className="h-8 w-8 overflow-hidden rounded-full bg-[#c4f041]">
+              {profile.avatar_url ? (
+                <img src={profile.avatar_url} alt="Profile" className="h-full w-full object-cover" />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-black">
+                  {initials}
+                </div>
+              )}
             </div>
-        </header>
-    );
+            <div className="hidden leading-tight md:block text-left">
+              <p className="text-xs font-semibold text-black">{profile.full_name}</p>
+              <p className="text-[10px] font-mono text-black/55 truncate max-w-[140px]">
+                {profile.target_role}
+              </p>
+            </div>
+          </button>
+
+          {showDropdown && (
+            <div className="absolute right-0 top-full mt-2.5 w-56 rounded-[20px] border border-black/10 bg-white p-4 shadow-[0_12px_40px_rgba(0,0,0,0.08)] z-50">
+              <p className="text-sm font-semibold text-black truncate">{profile.full_name}</p>
+              <p className="text-xs font-mono text-black/55 mb-4 truncate">{profile.target_role}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowDropdown(false);
+                  router.push("/settings");
+                }}
+                className="w-full rounded-full bg-black py-2.5 text-xs font-semibold text-white hover:bg-[#1e1e1e] transition-colors cursor-pointer"
+              >
+                Edit profile &amp; billing
+              </button>
+            </div>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void handleLogout()}
+          title="Log Out"
+          aria-label="Log Out"
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-black/20 bg-white text-black/75 hover:bg-black hover:text-white hover:border-black transition-colors cursor-pointer"
+        >
+          <LogOut size={16} strokeWidth={2} />
+        </button>
+      </div>
+    </header>
+  );
 }

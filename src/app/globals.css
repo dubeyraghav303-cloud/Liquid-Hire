@@ -1,19 +1,32 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fffbed;
-  --foreground: #000000;
-  --accent-yellow: #eaff00;
-  --accent-cyan: #00e5ff;
-  --accent-pink: #ff3366;
-  --accent-purple: #7b61ff;
+  --bg-canvas: #f0f0f0;
+  --surface: #ffffff;
+  --surface-soft: #f7f7f5;
+  --ink: #000000;
+  --muted: #6b6b6b;
+  --hairline: rgba(0, 0, 0, 0.14);
+
+  /* Loopsii Bauhaus Pastel Palette */
+  --lime: #c4f041;
+  --lime-soft: #e2f298;
+  --coral: #fa8e66;
+  --sky: #bce6fa;
+  --steel: #9ec3d5;
+  --sage: #aac2aa;
+  --apricot: #f3bd77;
+  --lavender: #c2afff;
+
+  --background: var(--bg-canvas);
+  --foreground: var(--ink);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
 }
 
 * {
@@ -21,10 +34,12 @@
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg-canvas);
+  color: var(--ink);
+  font-family: var(--font-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
   min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 a {
@@ -32,6 +47,39 @@ a {
 }
 
 ::selection {
-  background: #ff3366;
-  color: #fff;
+  background: var(--lime);
+  color: #000000;
+}
+
+.font-hand {
+  font-family: var(--font-hand), cursive;
+}
+
+.loopsii-grid-paper {
+  background-image:
+    linear-gradient(to right, rgba(250, 142, 102, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(250, 142, 102, 0.09) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.loopsii-card {
+  background: var(--surface);
+  border-radius: 28px;
+  box-shadow: 0 4px 45px rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.loopsii-bullet {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: #000000;
+  flex-shrink: 0;
+}
+
+.loopsii-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  background: #000000;
 }

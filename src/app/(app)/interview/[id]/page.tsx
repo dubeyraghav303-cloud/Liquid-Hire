@@ -53,20 +53,17 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
   const answerStartTimeRef = useRef<number>(Date.now());
   const answerLogsRef = useRef<Array<{ text: string; durationSec: number }>>([]);
 
-  // Audio Context Refs
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const dataArrayRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
   const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
 
-  // Data State
   const [resumeText, setResumeText] = useState("");
   const [jobRole, setJobRole] = useState("");
-  const [currentQuestion, setCurrentQuestion] = useState("PREPARING YOUR FIRST QUESTION...");
+  const [currentQuestion, setCurrentQuestion] = useState("Preparing your first question...");
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
 
-  // Stage State
   const [stageIndex, setStageIndex] = useState(0);
   const [totalStages, setTotalStages] = useState(5);
   const [stageLabel, setStageLabel] = useState("INTRO & BACKGROUND");
@@ -78,14 +75,13 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
   >(null);
   const [upgradeRequired, setUpgradeRequired] = useState(false);
 
-  // UX & Telemetry State
   const [micOn, setMicOn] = useState(true);
   const [videoOn, setVideoOn] = useState(true);
   const [isAiSpeaking, setIsAiSpeaking] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [isEnding, setIsEnding] = useState(false);
   const [showRoleModal, setShowRoleModal] = useState(false);
-  const [manualRole, setManualRole] = useState(prefillRole.toUpperCase());
+  const [manualRole, setManualRole] = useState(prefillRole);
   const [userTranscript, setUserTranscript] = useState("");
   const [typedAnswer, setTypedAnswer] = useState("");
   const [speechSupported, setSpeechSupported] = useState(true);
@@ -99,7 +95,6 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
     computeSpeechMetrics([], 0, 0, "INTRO & BACKGROUND")
   );
 
-  // Refs mirroring state for event callbacks
   const micOnRef = useRef(micOn);
   const isAiSpeakingRef = useRef(isAiSpeaking);
   const isListeningRef = useRef(isListening);
@@ -167,7 +162,6 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
     }
   }, [proctorState.isCheating, proctorState.warningMessage]);
 
-  // Track tab switches during active interview
   useEffect(() => {
     if (showRoleModal || !jobRole || isEnding) return;
     const handleVisibility = () => {
@@ -242,7 +236,7 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
     try {
       recognitionRef.current?.stop();
     } catch {
-      // ignore if already stopped
+      // ignore
     }
     setIsListening(false);
     isListeningRef.current = false;
@@ -263,7 +257,7 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
       const stream = webcamRef.current?.video?.srcObject as MediaStream | null;
       if (stream) initAudioAnalysis(stream);
     } catch {
-      // ignore duplicate start error
+      // ignore
     }
   }, [initAudioAnalysis]);
 
@@ -302,7 +296,7 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
               setIsListening(true);
               isListeningRef.current = true;
             } catch {
-              // ignore restart error
+              // ignore
             }
           }
         };
@@ -419,7 +413,7 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
         }
       } catch (err) {
         console.error("Failed to call interview backend:", err);
-        setCurrentQuestion("ERROR: BACKEND SERVER ISSUE.");
+        setCurrentQuestion("Unable to reach the interview backend server.");
         setIsAiSpeaking(false);
         isAiSpeakingRef.current = false;
       }
@@ -451,7 +445,7 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
       const priorHistory = historyRef.current;
       setHistory((prev) => [...prev, { role: "user", content: cleaned }]);
 
-      setCurrentQuestion("THINKING...");
+      setCurrentQuestion("Thinking...");
       await startInterview(resumeTextRef.current, jobRoleRef.current, priorHistory, cleaned);
     },
     [startInterview, stopListening]
@@ -526,7 +520,7 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
 
       setResumeText(profile?.resume_text ?? "");
       if (!prefillRole && profile?.target_role) {
-        setManualRole(String(profile.target_role).toUpperCase());
+        setManualRole(String(profile.target_role));
       }
       setShowRoleModal(true);
 
@@ -534,7 +528,7 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
         const health = await fetch(`${API_BASE}/api/health`);
         if (!health.ok) throw new Error("Health check failed");
       } catch {
-        setCurrentQuestion("ERROR: BACKEND SERVER IS NOT REACHABLE.");
+        setCurrentQuestion("Backend server is currently unreachable.");
       }
     };
     void init();
@@ -621,7 +615,6 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
         .insert({ ...basePayload, metrics_json: finalMetrics });
 
       if (error) {
-        // Fallback if metrics_json column is not yet migrated
         const { error: fallbackErr } = await supabase.from("interviews").insert(basePayload);
         if (fallbackErr) {
           console.error("Supabase Insert Error:", fallbackErr);
@@ -672,380 +665,341 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
   const progressPct = Math.round(((stageIndex + 1) / Math.max(1, totalStages)) * 100);
 
   return (
-    <div className="relative min-h-[calc(100vh-80px)] bg-[#FFFBED] p-4 md:p-10 flex flex-col items-center selection:bg-[#FF3366] selection:text-white">
-      {/* Timer & Proctoring Badge */}
-      <div className="absolute top-4 right-4 md:top-10 md:right-10 z-10 flex flex-wrap items-center gap-3">
-        {proctorWarnings > 0 && (
-          <div className="flex items-center gap-2 bg-[#FF3366] text-white border-4 border-black px-4 py-3 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]">
-            <ShieldAlert size={20} strokeWidth={3} />
-            <span className="text-sm font-black uppercase tracking-widest">
-              {proctorWarnings} {proctorWarnings === 1 ? "FLAG" : "FLAGS"}
+    <div className="relative max-w-6xl mx-auto space-y-5">
+      {/* Top Studio Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="font-hand text-xl text-black/65 leading-none">Live studio</p>
+          <h1 className="text-2xl font-semibold tracking-[-0.025em] text-black">
+            {jobRole || "Mock Interview"}
+          </h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {proctorWarnings > 0 && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fa8e66] px-3.5 py-1.5 text-xs font-semibold text-black">
+              <ShieldAlert size={14} /> {proctorWarnings}{" "}
+              {proctorWarnings === 1 ? "flag" : "flags"}
             </span>
+          )}
+          <div className="inline-flex items-center gap-2 rounded-full border border-black/15 bg-white px-4 py-1.5 shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
+            <span
+              className={`font-mono text-sm font-medium ${
+                timeLeft < 60 ? "text-[#d9461f] animate-pulse" : "text-black"
+              }`}
+            >
+              {formatTime(timeLeft)}
+            </span>
+            <span className="text-[10px] font-mono uppercase text-black/50">left</span>
           </div>
-        )}
-        <div className="flex items-center gap-4 bg-white border-4 border-black px-6 py-3 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]">
-          <span
-            className={`text-2xl font-black tracking-widest ${
-              timeLeft < 60 ? "text-[#FF3366] animate-pulse" : "text-black"
-            }`}
-          >
-            {formatTime(timeLeft)}
-          </span>
-          <span className="text-sm font-black text-black bg-[#EAFF00] px-2 uppercase tracking-widest border-2 border-black">
-            LEFT
-          </span>
         </div>
       </div>
 
       {/* Role Modal */}
       {showRoleModal && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 backdrop-blur-sm p-4">
           <form
             onSubmit={(e) => {
               e.preventDefault();
               void handleRoleSubmit();
             }}
-            className="w-full max-w-lg bg-white border-8 border-black p-6 md:p-10 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] md:shadow-[16px_16px_0px_0px_rgba(0,0,0,1)] transition-all"
+            className="w-full max-w-md rounded-[32px] bg-white p-8 shadow-[0_24px_80px_rgba(0,0,0,0.16)] border border-black/5 space-y-5"
           >
-            <h2 className="text-3xl md:text-5xl font-black text-black uppercase tracking-tighter mb-4 bg-[#00E5FF] inline-block px-4 py-2 border-4 border-black">
-              START INTERVIEW
-            </h2>
-            <p className="mt-2 md:mt-4 text-lg md:text-xl font-bold text-black uppercase tracking-wide">
-              WHAT ROLE ARE YOU APPLYING FOR?
-            </p>
+            <div>
+              <p className="font-hand text-2xl text-black/65">Ready?</p>
+              <h2 className="text-3xl font-semibold tracking-[-0.03em] text-black mt-1">
+                Start your interview
+              </h2>
+              <p className="text-sm text-black/60 mt-2">
+                Which role are you practicing for? We&apos;ll tailor the 5-stage rubric accordingly.
+              </p>
+            </div>
             <input
               autoFocus
-              className="mt-6 w-full border-4 border-black bg-[#FFFBED] p-4 text-xl font-bold uppercase text-black placeholder:text-black/30 outline-none focus:ring-4 focus:ring-[#FF3366] focus:bg-white transition-all shadow-inner"
-              placeholder="e.g. SENIOR FRONTEND DEVELOPER"
+              className="w-full rounded-[16px] border border-black/15 bg-[#f7f7f5] px-4 py-3.5 text-sm font-medium text-black placeholder:text-black/40 outline-none focus:border-black focus:bg-white transition-colors"
+              placeholder="e.g. Senior Frontend Developer"
               value={manualRole}
-              onChange={(e) => setManualRole(e.target.value.toUpperCase())}
+              onChange={(e) => setManualRole(e.target.value)}
             />
             <button
               type="submit"
-              className="mt-8 w-full border-4 border-black bg-[#FF3366] py-4 text-2xl font-black uppercase text-white shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition-all hover:bg-black hover:translate-x-1 hover:translate-y-1 hover:shadow-none"
+              className="w-full rounded-full bg-black py-3.5 text-sm font-semibold text-white hover:bg-[#1e1e1e] transition-colors cursor-pointer"
             >
-              BEGIN INTERVIEW
+              Begin interview
             </button>
           </form>
         </div>
       )}
 
-      {/* Main Interview Area */}
-      <div className="w-full max-w-6xl flex-1 flex flex-col gap-6 mt-16 md:mt-24">
-        {/* Stage Progress Bar & Live Telemetry Strip */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-7 border-4 border-black bg-white p-4 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="bg-[#7B61FF] text-white border-2 border-black px-2 py-0.5 text-xs font-black uppercase">
-                  STAGE {stageIndex + 1}/{totalStages}
-                </span>
-                {interviewMode && (
-                  <span
-                    className={`border-2 border-black px-2 py-0.5 text-[10px] font-black uppercase ${
-                      interviewMode === "ai_pro"
-                        ? "bg-[#00E5FF] text-black"
-                        : interviewMode === "ai_trial"
-                          ? "bg-[#EAFF00] text-black"
-                          : "bg-white text-black"
-                    }`}
-                  >
-                    {interviewMode === "ai_pro"
-                      ? "LIVE AI (PRO)"
+      {/* Stage Bar & Telemetry Strip */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="lg:col-span-7 rounded-[24px] bg-white p-5 border border-black/5 shadow-[0_4px_30px_rgba(0,0,0,0.04)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-black text-white px-2.5 py-0.5 text-[10px] font-mono uppercase">
+                Stage {stageIndex + 1}/{totalStages}
+              </span>
+              {interviewMode && (
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-mono uppercase ${
+                    interviewMode === "ai_pro"
+                      ? "bg-[#bce6fa] text-black"
                       : interviewMode === "ai_trial"
-                        ? "FREE AI TRIAL"
-                        : "FREE RUBRIC MODE"}
-                  </span>
-                )}
-              </div>
-              <span className="text-xs font-black uppercase text-black">{stageLabel}</span>
+                        ? "bg-[#c4f041] text-black"
+                        : "bg-[#f0f0f0] text-black/75 border border-black/15"
+                  }`}
+                >
+                  {interviewMode === "ai_pro"
+                    ? "Live AI · Pro"
+                    : interviewMode === "ai_trial"
+                      ? "Free AI Trial"
+                      : "Free Rubric Mode"}
+                </span>
+              )}
             </div>
-            <div className="h-3 w-full border-2 border-black bg-[#FFFBED]">
-              <div
-                className="h-full bg-[#00E5FF] transition-all duration-500"
-                style={{ width: `${progressPct}%` }}
-              />
-            </div>
-            <p className="mt-2 text-[11px] font-bold uppercase text-black/70">{rubricHint}</p>
+            <span className="text-[11px] font-mono uppercase text-black/60">{stageLabel}</span>
           </div>
-
-          <div className="lg:col-span-5 grid grid-cols-4 gap-2 border-4 border-black bg-[#EAFF00] p-3 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] text-center">
-            <div className="border-2 border-black bg-white p-2">
-              <p className="text-[9px] font-black uppercase text-black/60">WPM</p>
-              <p className="text-lg font-black text-black">{liveMetrics.wpm}</p>
-            </div>
-            <div className="border-2 border-black bg-white p-2">
-              <p className="text-[9px] font-black uppercase text-black/60">FILLERS</p>
-              <p className="text-lg font-black text-black">{liveMetrics.fillerWordCount}</p>
-            </div>
-            <div className="border-2 border-black bg-white p-2">
-              <p className="text-[9px] font-black uppercase text-black/60">INTEGRITY</p>
-              <p className="text-lg font-black text-black">{liveMetrics.integrityScore}%</p>
-            </div>
-            <div className="border-2 border-black bg-white p-2">
-              <p className="text-[9px] font-black uppercase text-black/60">TABS</p>
-              <p className="text-lg font-black text-black">{tabSwitches}</p>
-            </div>
+          <div className="h-2 w-full rounded-full bg-black/8 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-[#c4f041] transition-all duration-500"
+              style={{ width: `${progressPct}%` }}
+            />
           </div>
+          <p className="mt-2.5 text-xs text-black/60">{rubricHint}</p>
         </div>
 
-        {/* Non-blocking upgrade banner when Starter free AI trial is used */}
-        {upgradeRequired && (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-4 border-black bg-[#EAFF00] p-4 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]">
-            <p className="text-xs md:text-sm font-black uppercase text-black">
-              Free AI trial used — running in free 5-stage rubric mode. Upgrade to Pro for
-              adaptive Live AI interviewing.
-            </p>
-            <Link
-              href="/settings#billing"
-              className="shrink-0 border-4 border-black bg-[#FF3366] text-white px-4 py-2 text-xs font-black uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:bg-black hover:shadow-none hover:translate-x-1 hover:translate-y-1 transition-all text-center"
-            >
-              UPGRADE TO PRO
-            </Link>
+        <div className="lg:col-span-5 grid grid-cols-4 gap-2.5 rounded-[24px] bg-white p-4 border border-black/5 shadow-[0_4px_30px_rgba(0,0,0,0.04)] text-center items-center">
+          <div className="rounded-[16px] bg-[#f7f7f5] py-2.5 px-1">
+            <p className="text-[9px] font-mono uppercase text-black/50">WPM</p>
+            <p className="text-xl font-semibold text-black">{liveMetrics.wpm}</p>
           </div>
-        )}
+          <div className="rounded-[16px] bg-[#e2f298] py-2.5 px-1">
+            <p className="text-[9px] font-mono uppercase text-black/60">Fillers</p>
+            <p className="text-xl font-semibold text-black">{liveMetrics.fillerWordCount}</p>
+          </div>
+          <div className="rounded-[16px] bg-[#bce6fa] py-2.5 px-1">
+            <p className="text-[9px] font-mono uppercase text-black/60">Integrity</p>
+            <p className="text-xl font-semibold text-black">{liveMetrics.integrityScore}%</p>
+          </div>
+          <div className="rounded-[16px] bg-[#f7f7f5] py-2.5 px-1">
+            <p className="text-[9px] font-mono uppercase text-black/50">Tabs</p>
+            <p className="text-xl font-semibold text-black">{tabSwitches}</p>
+          </div>
+        </div>
+      </div>
 
-        {/* Question card */}
-        <div className="border-8 border-black bg-white p-8 md:p-12 shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] transition-all relative mt-2">
-          <div className="absolute -top-6 left-8 bg-[#EAFF00] border-4 border-black px-6 py-2 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-            <div className="flex items-center gap-4">
-              <span
-                className={`h-4 w-4 border-2 border-black ${
-                  isAiSpeaking ? "bg-[#FF3366] animate-pulse" : "bg-[#00E5FF]"
-                }`}
-              />
-              <p className="text-sm font-black uppercase tracking-[0.2em] text-black">
-                {isAiSpeaking ? "AI IS SPEAKING" : "YOUR TURN (SPEAK NOW)"}
-              </p>
-            </div>
-          </div>
-          <p className="mt-6 text-2xl md:text-4xl font-black text-black uppercase leading-tight tracking-tight">
-            {currentQuestion}
+      {/* Upgrade Banner */}
+      {upgradeRequired && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-[20px] bg-[#e2f298] border border-black/10 px-5 py-3.5">
+          <p className="text-xs font-medium text-black">
+            Free AI trial used — running in free 5-stage rubric mode. Upgrade to Pro for
+            adaptive Live AI interviewing.
+          </p>
+          <Link
+            href="/settings#billing"
+            className="shrink-0 rounded-full bg-black text-white px-4 py-1.5 text-xs font-semibold hover:bg-[#1e1e1e] transition-colors text-center"
+          >
+            Upgrade to Pro
+          </Link>
+        </div>
+      )}
+
+      {/* Question Card */}
+      <div className="rounded-[32px] bg-white p-7 md:p-9 shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5">
+        <div className="flex items-center gap-2 mb-3">
+          <span
+            className={`h-2.5 w-2.5 rounded-full ${
+              isAiSpeaking ? "bg-[#fa8e66] animate-pulse" : "bg-[#c4f041] ring-1 ring-black/20"
+            }`}
+          />
+          <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-black/60">
+            {isAiSpeaking ? "Interviewer speaking" : "Your turn — speak now"}
+          </span>
+        </div>
+        <p className="text-xl md:text-3xl font-semibold tracking-[-0.025em] leading-snug text-black">
+          {currentQuestion}
+        </p>
+      </div>
+
+      {/* Proctoring Alert */}
+      {proctorState.isCheating && (
+        <div className="flex items-center gap-3 rounded-[20px] bg-[#fa8e66] px-5 py-3.5 text-black shadow-sm">
+          <AlertTriangle size={20} strokeWidth={2.2} className="shrink-0" />
+          <p className="text-sm font-semibold">
+            Proctoring alert: {proctorState.warningMessage}
           </p>
         </div>
+      )}
 
-        {/* Proctoring Alert Banner */}
-        {proctorState.isCheating && (
-          <div className="flex items-center gap-4 border-8 border-black bg-[#FF3366] p-5 text-white shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] animate-pulse">
-            <AlertTriangle size={32} strokeWidth={3} className="shrink-0" />
-            <div>
-              <p className="text-xs font-black uppercase tracking-widest">PROCTORING ALERT</p>
-              <p className="text-xl md:text-2xl font-black uppercase">{proctorState.warningMessage}</p>
-            </div>
-          </div>
-        )}
-
-        {/* Video Area */}
-        <div className="relative w-full flex-1 min-h-[560px] border-8 border-black bg-[#00E5FF] p-6 md:p-10 shadow-[16px_16px_0px_0px_rgba(0,0,0,1)] flex flex-col">
-          <div className="relative flex h-full gap-8 flex-col lg:flex-row">
-            {/* Candidate Video */}
-            <div className="relative flex-1 min-h-[340px] border-8 border-black bg-black overflow-hidden shadow-[8px_8px_0px_0px_rgba(0,0,0,0.5)]">
-              <Webcam
-                ref={webcamRef}
-                audio={true}
-                muted={true}
-                mirrored
-                onUserMedia={handleUserMedia}
-                onUserMediaError={(e) => console.error("Webcam/Audio Error:", e)}
-                className={`h-full w-full object-cover transition-opacity duration-500 ${
-                  videoOn ? "opacity-100" : "opacity-0"
-                }`}
-                videoConstraints={{ facingMode: "user" }}
-              />
-
-              {userTranscript && (
-                <div className="absolute inset-x-6 bottom-28 border-4 border-black bg-[#EAFF00] p-5 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] transition-all duration-300">
-                  <p className="text-xl md:text-2xl font-black text-black uppercase leading-tight">
-                    &ldquo;{userTranscript}&rdquo;
-                  </p>
-                  {silenceCountdown !== null && (
-                    <p className="text-sm font-bold text-black/70 mt-3 bg-white border-2 border-black inline-block px-3 py-1">
-                      SENDING IN {silenceCountdown}S...
-                    </p>
-                  )}
-                  <p className="text-xs font-bold text-black/50 mt-3 uppercase">
-                    VOL: {currentVolume.toFixed(0)}
-                  </p>
-                </div>
-              )}
-
-              <div className="absolute left-6 top-6 flex items-center gap-3 border-4 border-black bg-white px-4 py-2 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                <span className="h-4 w-4 bg-[#FF3366] border-2 border-black animate-pulse" />
-                <span className="text-sm font-black text-black uppercase tracking-widest">
-                  RECORDING
-                </span>
-              </div>
-            </div>
-
-            {/* AI interviewer tile */}
-            <div
-              className={`flex w-full lg:w-96 flex-col justify-between border-8 border-black p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] transition-colors duration-500 ${
-                isAiSpeaking ? "bg-[#FF3366]" : "bg-white"
+      {/* Studio Video Area */}
+      <div className="rounded-[32px] bg-white p-4 md:p-6 shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5 space-y-5">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-4">
+          <div className="relative min-h-[340px] lg:min-h-[420px] rounded-[24px] bg-[#141413] overflow-hidden">
+            <Webcam
+              ref={webcamRef}
+              audio={true}
+              muted={true}
+              mirrored
+              onUserMedia={handleUserMedia}
+              onUserMediaError={(e) => console.error("Webcam/Audio Error:", e)}
+              className={`h-full w-full object-cover transition-opacity duration-500 ${
+                videoOn ? "opacity-100" : "opacity-0"
               }`}
-            >
-              <div className="flex flex-col items-center gap-6 pt-10 text-center">
-                <div className="relative h-40 w-40 border-8 border-black bg-black flex items-center justify-center shadow-[8px_8px_0px_0px_rgba(0,0,0,0.5)]">
-                  {isAiSpeaking && (
-                    <span className="absolute inset-0 bg-white opacity-20 animate-ping" />
+              videoConstraints={{ facingMode: "user" }}
+            />
+
+            <div className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full bg-white/90 backdrop-blur-sm px-3 py-1 text-[10px] font-mono uppercase text-black">
+              <span className="h-2 w-2 rounded-full bg-[#fa8e66] animate-pulse" />
+              Recording
+            </div>
+
+            {userTranscript && (
+              <div className="absolute inset-x-4 bottom-4 rounded-[20px] bg-white/95 backdrop-blur-sm p-4 shadow-lg border border-black/10">
+                <p className="text-sm md:text-base font-medium text-black leading-snug">
+                  &ldquo;{userTranscript}&rdquo;
+                </p>
+                <div className="mt-2 flex items-center gap-3 text-[10px] font-mono uppercase text-black/55">
+                  {silenceCountdown !== null && (
+                    <span className="rounded-full bg-[#c4f041] text-black px-2 py-0.5 font-semibold">
+                      Sending in {silenceCountdown}s
+                    </span>
                   )}
-                  <Headphones size={80} className="text-[#00E5FF] stroke-[2]" />
+                  <span>Vol {currentVolume.toFixed(0)}</span>
                 </div>
-                <div>
-                  <p
-                    className={`text-4xl font-black tracking-tighter uppercase ${
-                      isAiSpeaking ? "text-white" : "text-black"
-                    }`}
-                  >
-                    AI INTERVIEWER
-                  </p>
-                  <p
-                    className={`text-xl font-bold mt-2 uppercase border-4 border-black inline-block px-4 py-1 ${
-                      isAiSpeaking ? "bg-black text-white" : "bg-[#EAFF00] text-black"
-                    }`}
-                  >
-                    {isAiSpeaking ? "SPEAKING..." : "LISTENING..."}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-12 border-4 border-black bg-black p-6 text-sm">
-                {isAiSpeaking ? (
-                  <div className="flex items-center gap-4 text-white">
-                    <span className="h-4 w-4 bg-[#00E5FF] border-2 border-white animate-pulse" />
-                    <p className="font-black uppercase tracking-widest text-lg">
-                      EXPLAINING QUESTION
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    <div className="flex items-center gap-4 text-[#EAFF00]">
-                      <span className="h-4 w-4 bg-[#EAFF00] border-2 border-[#EAFF00] animate-pulse" />
-                      <p className="font-black uppercase tracking-widest text-lg">
-                        LISTENING TO YOU...
-                      </p>
-                    </div>
-                    <div className="flex justify-between border-t-4 border-white/20 pt-4 text-sm font-black text-white uppercase">
-                      <span>THRESHOLD: 15</span>
-                      <span>LEVEL: {currentVolume.toFixed(0)}</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {!speechSupported && !showRoleModal && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void handleUserAnswer(typedAnswer);
-              }}
-              className="mt-6 flex flex-col sm:flex-row gap-3 border-4 border-black bg-white p-4 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] z-20"
-            >
-              <input
-                type="text"
-                value={typedAnswer}
-                onChange={(e) => setTypedAnswer(e.target.value)}
-                disabled={isAiSpeaking || isEnding}
-                placeholder="SPEECH RECOGNITION UNAVAILABLE — TYPE YOUR ANSWER..."
-                className="flex-1 border-4 border-black bg-[#FFFBED] px-4 py-3 text-base font-bold text-black uppercase outline-none focus:bg-[#EAFF00]"
-              />
-              <button
-                type="submit"
-                disabled={isAiSpeaking || isEnding || !typedAnswer.trim()}
-                className="flex items-center justify-center gap-2 border-4 border-black bg-[#EAFF00] px-6 py-3 font-black uppercase text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:translate-x-1 hover:translate-y-1 hover:shadow-none disabled:opacity-50"
-              >
-                <Send size={18} strokeWidth={3} />
-                SEND ANSWER
-              </button>
-            </form>
-          )}
-
-          {/* Bottom controls */}
-          <div className="pointer-events-none relative mt-8 flex justify-center z-20 px-2">
-            <div className="pointer-events-auto flex items-center gap-2 md:gap-6 border-8 border-black bg-white px-4 md:px-10 py-4 md:py-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] md:shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] w-full max-w-md md:max-w-none md:w-auto justify-center">
-              <button
-                onClick={toggleMic}
-                aria-label={micOn ? "Mute microphone" : "Unmute microphone"}
-                className={`flex h-12 w-12 md:h-16 md:w-16 items-center justify-center border-4 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-1 hover:-translate-x-1 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition-all shrink-0 ${
-                  micOn ? "bg-[#00E5FF]" : "bg-[#FF3366]"
-                }`}
-              >
-                {micOn ? (
-                  <Mic size={24} className="stroke-[3] text-black" />
-                ) : (
-                  <MicOff size={24} className="stroke-[3] text-white" />
-                )}
-              </button>
-
-              <button
-                onClick={() => setVideoOn(!videoOn)}
-                aria-label={videoOn ? "Turn off camera" : "Turn on camera"}
-                className={`flex h-12 w-12 md:h-16 md:w-16 items-center justify-center border-4 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-1 hover:-translate-x-1 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition-all shrink-0 ${
-                  videoOn ? "bg-[#00E5FF]" : "bg-[#FF3366]"
-                }`}
-              >
-                {videoOn ? (
-                  <Video size={24} className="stroke-[3] text-black" />
-                ) : (
-                  <VideoOff size={24} className="stroke-[3] text-white" />
-                )}
-              </button>
-
-              <div className="h-10 md:h-12 w-2 bg-black mx-1 md:mx-2 shrink-0" />
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (!userTranscript.trim()) return;
-                  void handleUserAnswer(userTranscript);
-                }}
-                disabled={isAiSpeaking || !userTranscript.trim()}
-                className={`flex h-12 md:h-16 items-center gap-2 px-4 md:px-10 text-sm md:text-xl font-black uppercase border-4 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-all flex-1 md:flex-initial justify-center whitespace-nowrap ${
-                  isAiSpeaking || !userTranscript.trim()
-                    ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                    : "bg-[#EAFF00] text-black hover:-translate-y-1 hover:-translate-x-1 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]"
-                }`}
-              >
-                DONE <span className="hidden sm:inline">SPEAKING</span>
-              </button>
-
-              <div className="h-10 md:h-12 w-2 bg-black mx-1 md:mx-2 shrink-0" />
-
-              <button
-                onClick={async () => {
-                  if (isEnding) return;
-                  setIsEnding(true);
-                  stopListening();
-                  try {
-                    await saveTranscript();
-                  } catch (e) {
-                    console.error("Manual save failed:", e);
-                  }
-                  router.push("/dashboard");
-                }}
-                disabled={isEnding}
-                className={`flex h-12 w-12 md:h-16 md:w-16 items-center justify-center border-4 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-all shrink-0 ${
-                  isEnding
-                    ? "bg-gray-400 cursor-not-allowed"
-                    : "bg-black hover:-translate-y-1 hover:-translate-x-1 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]"
-                }`}
-                title="End Interview"
-              >
-                {isEnding ? (
-                  <div className="h-5 w-5 md:h-6 md:w-6 animate-spin border-4 border-white border-t-transparent" />
-                ) : (
-                  <PhoneOff size={24} className="stroke-[3] text-white" />
-                )}
-              </button>
-            </div>
-
-            {speechSupported && !userTranscript.trim() && !isAiSpeaking && isListening && (
-              <div className="absolute -top-16 left-1/2 -translate-x-1/2 border-4 border-black bg-[#FF3366] px-6 py-2 text-lg md:text-xl font-black uppercase tracking-widest text-white shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] animate-bounce whitespace-nowrap">
-                SAY SOMETHING...
               </div>
             )}
           </div>
+
+          <div
+            className={`rounded-[24px] p-6 flex flex-col justify-between transition-colors duration-300 ${
+              isAiSpeaking ? "bg-[#c4f041]" : "bg-[#f7f7f5]"
+            }`}
+          >
+            <div className="flex flex-col items-center text-center gap-4 pt-6">
+              <div className="relative h-24 w-24 rounded-full bg-black text-white flex items-center justify-center">
+                {isAiSpeaking && (
+                  <span className="absolute inset-0 rounded-full bg-black/25 animate-ping" />
+                )}
+                <Headphones size={36} strokeWidth={1.8} />
+              </div>
+              <div>
+                <p className="text-lg font-semibold tracking-[-0.02em] text-black">
+                  AI Interviewer
+                </p>
+                <span className="mt-1 inline-block rounded-full border border-black/15 bg-white/70 px-3 py-0.5 text-[10px] font-mono uppercase text-black/75">
+                  {isAiSpeaking ? "Speaking..." : "Listening..."}
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-8 rounded-[16px] bg-white/75 p-4 text-xs">
+              <div className="flex justify-between font-mono text-[10px] uppercase text-black/60">
+                <span>Threshold: 15</span>
+                <span>Level: {currentVolume.toFixed(0)}</span>
+              </div>
+              <div className="mt-2 h-1.5 w-full rounded-full bg-black/10 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-black transition-all duration-100"
+                  style={{ width: `${Math.min(100, currentVolume * 2)}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Typed Fallback */}
+        {!speechSupported && !showRoleModal && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleUserAnswer(typedAnswer);
+            }}
+            className="flex flex-col sm:flex-row gap-2.5"
+          >
+            <input
+              type="text"
+              value={typedAnswer}
+              onChange={(e) => setTypedAnswer(e.target.value)}
+              disabled={isAiSpeaking || isEnding}
+              placeholder="Speech recognition unavailable — type your answer..."
+              className="flex-1 rounded-full border border-black/15 bg-[#f7f7f5] px-5 py-3 text-sm font-medium text-black outline-none focus:border-black focus:bg-white"
+            />
+            <button
+              type="submit"
+              disabled={isAiSpeaking || isEnding || !typedAnswer.trim()}
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-black px-6 py-3 text-xs font-semibold text-white disabled:opacity-40 cursor-pointer"
+            >
+              <Send size={14} /> Send answer
+            </button>
+          </form>
+        )}
+
+        {/* Controls */}
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <button
+            type="button"
+            onClick={toggleMic}
+            aria-label={micOn ? "Mute microphone" : "Unmute microphone"}
+            className={`flex h-12 w-12 items-center justify-center rounded-full border transition-colors cursor-pointer ${
+              micOn
+                ? "border-black/15 bg-[#f7f7f5] text-black hover:bg-black hover:text-white"
+                : "border-transparent bg-[#fa8e66] text-black"
+            }`}
+          >
+            {micOn ? <Mic size={19} /> : <MicOff size={19} />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setVideoOn(!videoOn)}
+            aria-label={videoOn ? "Turn off camera" : "Turn on camera"}
+            className={`flex h-12 w-12 items-center justify-center rounded-full border transition-colors cursor-pointer ${
+              videoOn
+                ? "border-black/15 bg-[#f7f7f5] text-black hover:bg-black hover:text-white"
+                : "border-transparent bg-[#fa8e66] text-black"
+            }`}
+          >
+            {videoOn ? <Video size={19} /> : <VideoOff size={19} />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (!userTranscript.trim()) return;
+              void handleUserAnswer(userTranscript);
+            }}
+            disabled={isAiSpeaking || !userTranscript.trim()}
+            className={`h-12 rounded-full px-7 text-xs font-semibold transition-colors ${
+              isAiSpeaking || !userTranscript.trim()
+                ? "bg-[#f0f0f0] text-black/35 cursor-not-allowed"
+                : "bg-[#c4f041] text-black hover:bg-black hover:text-white cursor-pointer"
+            }`}
+          >
+            Done speaking
+          </button>
+
+          <button
+            type="button"
+            onClick={async () => {
+              if (isEnding) return;
+              setIsEnding(true);
+              stopListening();
+              try {
+                await saveTranscript();
+              } catch (e) {
+                console.error("Manual save failed:", e);
+              }
+              router.push("/dashboard");
+            }}
+            disabled={isEnding}
+            title="End Interview"
+            className="flex h-12 w-12 items-center justify-center rounded-full bg-black text-white hover:bg-[#fa8e66] hover:text-black transition-colors disabled:opacity-50 cursor-pointer"
+          >
+            {isEnding ? (
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+            ) : (
+              <PhoneOff size={18} />
+            )}
+          </button>
         </div>
       </div>
     </div>
@@ -1059,7 +1013,7 @@ export default function InterviewPage({
 }) {
   const { id } = use(params);
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#FFFBED]" />}>
+    <Suspense fallback={<div className="min-h-[60vh] bg-[#f0f0f0]" />}>
       <InterviewRoom interviewId={id} />
     </Suspense>
   );

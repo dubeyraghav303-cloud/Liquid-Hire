@@ -14,19 +14,16 @@ export default function OnboardingPage() {
   const [step, setStep] = useState(0);
   const [userId, setUserId] = useState<string | null>(null);
 
-  // Step 1: Personal
   const [fullName, setFullName] = useState("");
   const [dob, setDob] = useState("");
   const [phone, setPhone] = useState("");
 
-  // Step 2: Education
   const [degree, setDegree] = useState("");
   const [stream, setStream] = useState("");
   const [yearOfGraduation, setYearOfGraduation] = useState("");
   const [college, setCollege] = useState("");
   const [linkedinProfile, setLinkedinProfile] = useState("");
 
-  // Step 3: Resume
   const [dragOver, setDragOver] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -59,9 +56,7 @@ export default function OnboardingPage() {
 
   useEffect(() => {
     if (step === 0) {
-      const timer = setTimeout(() => {
-        setStep(1);
-      }, 2200);
+      const timer = setTimeout(() => setStep(1), 2000);
       return () => clearTimeout(timer);
     }
   }, [step]);
@@ -77,11 +72,8 @@ export default function OnboardingPage() {
       phone_number: phone,
     });
     setUploading(false);
-    if (!error) {
-      setStep(2);
-    } else {
-      setMessage(error.message);
-    }
+    if (!error) setStep(2);
+    else setMessage(error.message);
   };
 
   const handleSaveEducation = async () => {
@@ -97,11 +89,8 @@ export default function OnboardingPage() {
       linkedin_profile: linkedinProfile,
     });
     setUploading(false);
-    if (!error) {
-      setStep(3);
-    } else {
-      setMessage(error.message);
-    }
+    if (!error) setStep(3);
+    else setMessage(error.message);
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -109,11 +98,6 @@ export default function OnboardingPage() {
     setDragOver(false);
     const pdf = e.dataTransfer.files?.[0];
     if (pdf) setFile(pdf);
-  };
-
-  const handleFile = (picked: FileList | null) => {
-    if (!picked?.[0]) return;
-    setFile(picked[0]);
   };
 
   const parseAndSave = async () => {
@@ -133,16 +117,11 @@ export default function OnboardingPage() {
         const { error } = await supabase
           .from("profiles")
           .upsert({ id: userId, resume_text: manualResumeText.trim() });
-
-        if (error) {
-          setMessage(error.message);
-        } else {
-          setMessage("Resume saved to your profile.");
-          router.push("/dashboard");
-        }
+        if (error) setMessage(error.message);
+        else router.push("/dashboard");
       } catch (err) {
         console.error(err);
-        setMessage("Failed to save resume. Please try again.");
+        setMessage("Failed to save resume.");
       } finally {
         setUploading(false);
       }
@@ -175,7 +154,7 @@ export default function OnboardingPage() {
       });
 
       if (!res.ok) {
-        setMessage("Failed to parse resume. You can switch to manual paste below.");
+        setMessage("Failed to parse resume. Switch to manual paste below.");
         setUploading(false);
         return;
       }
@@ -185,109 +164,93 @@ export default function OnboardingPage() {
         .from("profiles")
         .upsert({ id: userId, resume_text: text });
 
-      if (error) {
-        setMessage(error.message);
-      } else {
-        setMessage("Resume saved to your profile.");
-        router.push("/dashboard");
-      }
+      if (error) setMessage(error.message);
+      else router.push("/dashboard");
     } catch (err) {
       console.error(err);
-      setMessage("Failed to fetch. Switch to manual paste below if the parser service is down.");
+      setMessage("Parser unavailable. Switch to manual paste below.");
     } finally {
       setUploading(false);
     }
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-80px)] items-center justify-center bg-[#FFFBED] px-4 py-10 overflow-hidden selection:bg-[#FF3366] selection:text-white">
+    <div className="flex min-h-[calc(100vh-110px)] items-center justify-center px-4 py-8">
       <AnimatePresence mode="wait">
         {step === 0 && (
           <motion.div
             key="step0"
-            initial={{ opacity: 0, scale: 0.9 }}
+            initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, y: -40 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-            className="text-center border-8 border-black bg-[#EAFF00] p-10 md:p-16 shadow-[16px_16px_0px_0px_rgba(0,0,0,1)]"
+            exit={{ opacity: 0, y: -24 }}
+            className="text-center rounded-[36px] bg-[#c4f041] p-12 md:p-16 shadow-[0_8px_50px_rgba(0,0,0,0.06)] max-w-xl w-full"
           >
-            <h1 className="text-4xl md:text-6xl font-black uppercase text-black tracking-tighter">
-              WELCOME, {fullName || "CANDIDATE"}
+            <p className="font-hand text-3xl text-black/75 mb-2">Welcome aboard</p>
+            <h1 className="text-4xl md:text-5xl font-semibold tracking-[-0.03em] text-black">
+              {fullName || "Candidate"}
             </h1>
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.6, duration: 0.8 }}
-              className="mt-4 inline-block border-4 border-black bg-white px-4 py-2 text-lg font-black uppercase text-black"
-            >
-              LET&apos;S SET UP YOUR PROFILE.
-            </motion.p>
+            <p className="mt-4 text-sm font-medium text-black/70">
+              Let&apos;s set up your workspace in three quick steps.
+            </p>
           </motion.div>
         )}
 
         {step === 1 && (
           <motion.div
             key="step1"
-            initial={{ opacity: 0, x: 50 }}
+            initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -50 }}
-            transition={{ duration: 0.4 }}
-            className="w-full max-w-2xl border-8 border-black bg-white p-8 shadow-[12px_12px_0px_0px_rgba(0,0,0,1)]"
+            exit={{ opacity: 0, x: -24 }}
+            className="w-full max-w-xl rounded-[32px] bg-white p-8 md:p-10 shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5"
           >
-            <div className="mb-8 border-b-8 border-black pb-6">
-              <p className="inline-block border-4 border-black bg-[#00E5FF] px-3 py-1 text-xs font-black uppercase tracking-[0.2em] text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                Step 1 of 3
-              </p>
-              <h2 className="mt-4 text-3xl md:text-4xl font-black uppercase text-black tracking-tight">
-                Personal Details
+            <div className="pb-6 mb-6 border-b border-black/10">
+              <p className="font-hand text-xl text-black/60">Step 1 of 3</p>
+              <h2 className="text-3xl font-semibold tracking-[-0.03em] text-black mt-1">
+                Personal details
               </h2>
-              <p className="mt-1 text-sm font-bold uppercase text-black/60">
-                Let&apos;s start with the basics.
-              </p>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-2">
-              <div className="space-y-2 md:col-span-2">
-                <label className="text-sm font-black uppercase text-black">Full Name</label>
+            <div className="grid gap-5 md:grid-cols-2">
+              <div className="md:col-span-2">
+                <label className="text-[11px] font-mono uppercase text-black/55">Full name</label>
                 <input
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="w-full border-4 border-black bg-[#FFFBED] px-4 py-3 text-base font-bold text-black outline-none focus:bg-[#EAFF00] shadow-inner transition-all"
-                  placeholder="E.G. JOHN DOE"
+                  className="mt-1.5 w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] px-4 py-3 text-sm outline-none focus:border-black focus:bg-white"
+                  placeholder="John Doe"
                 />
               </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-black uppercase text-black">Date of Birth</label>
+              <div>
+                <label className="text-[11px] font-mono uppercase text-black/55">Date of birth</label>
                 <input
                   type="date"
                   value={dob}
                   onChange={(e) => setDob(e.target.value)}
-                  className="w-full border-4 border-black bg-[#FFFBED] px-4 py-3 text-base font-bold text-black outline-none focus:bg-[#EAFF00] shadow-inner transition-all"
+                  className="mt-1.5 w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] px-4 py-3 text-sm outline-none focus:border-black focus:bg-white"
                 />
               </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-black uppercase text-black">Phone Number</label>
+              <div>
+                <label className="text-[11px] font-mono uppercase text-black/55">Phone number</label>
                 <input
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full border-4 border-black bg-[#FFFBED] px-4 py-3 text-base font-bold text-black outline-none focus:bg-[#EAFF00] shadow-inner transition-all"
+                  className="mt-1.5 w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] px-4 py-3 text-sm outline-none focus:border-black focus:bg-white"
                   placeholder="+1 234 567 8900"
                 />
               </div>
             </div>
 
-            <div className="mt-8 flex items-center justify-between gap-4 border-t-4 border-black pt-6">
-              {message && <p className="text-sm font-black uppercase text-[#FF3366]">{message}</p>}
+            <div className="mt-8 flex items-center justify-between gap-4 pt-5 border-t border-black/10">
+              {message && <p className="text-xs font-medium text-[#d9461f]">{message}</p>}
               <button
+                type="button"
                 onClick={() => void handleSavePersonal()}
                 disabled={uploading || !fullName || !dob || !phone}
-                className="ml-auto border-4 border-black bg-[#FF3366] px-8 py-3 text-base font-black uppercase text-white shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition-all hover:bg-black hover:shadow-none hover:translate-x-1 hover:translate-y-1 disabled:opacity-50"
+                className="ml-auto rounded-full bg-black px-7 py-3 text-sm font-semibold text-white hover:bg-[#1e1e1e] disabled:opacity-40 cursor-pointer"
               >
-                {uploading ? "SAVING..." : "CONTINUE"}
+                {uploading ? "Saving..." : "Continue"}
               </button>
             </div>
           </motion.div>
@@ -296,136 +259,112 @@ export default function OnboardingPage() {
         {step === 2 && (
           <motion.div
             key="step2"
-            initial={{ opacity: 0, x: 50 }}
+            initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -50 }}
-            transition={{ duration: 0.4 }}
-            className="w-full max-w-2xl border-8 border-black bg-white p-8 shadow-[12px_12px_0px_0px_rgba(0,0,0,1)]"
+            exit={{ opacity: 0, x: -24 }}
+            className="w-full max-w-xl rounded-[32px] bg-white p-8 md:p-10 shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5"
           >
-            <div className="mb-8 border-b-8 border-black pb-6">
-              <p className="inline-block border-4 border-black bg-[#EAFF00] px-3 py-1 text-xs font-black uppercase tracking-[0.2em] text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                Step 2 of 3
-              </p>
-              <h2 className="mt-4 text-3xl md:text-4xl font-black uppercase text-black tracking-tight">
-                Education Details
+            <div className="pb-6 mb-6 border-b border-black/10">
+              <p className="font-hand text-xl text-black/60">Step 2 of 3</p>
+              <h2 className="text-3xl font-semibold tracking-[-0.03em] text-black mt-1">
+                Education details
               </h2>
-              <p className="mt-1 text-sm font-bold uppercase text-black/60">
-                Tell us about your academic background.
-              </p>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-2">
-              <div className="space-y-2">
-                <label className="text-sm font-black uppercase text-black">Degree</label>
+            <div className="grid gap-5 md:grid-cols-2">
+              <div>
+                <label className="text-[11px] font-mono uppercase text-black/55">Degree</label>
                 <select
                   value={degree}
                   onChange={(e) => setDegree(e.target.value)}
-                  className="w-full border-4 border-black bg-[#FFFBED] px-4 py-3 text-base font-bold text-black outline-none focus:bg-[#EAFF00] shadow-inner transition-all uppercase"
+                  className="mt-1.5 w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] px-4 py-3 text-sm outline-none focus:border-black"
                 >
-                  <option value="">SELECT DEGREE...</option>
-                  <option value="High School">HIGH SCHOOL</option>
-                  <option value="Bachelors">BACHELORS</option>
-                  <option value="Masters">MASTERS</option>
-                  <option value="PhD">PHD</option>
+                  <option value="">Select degree...</option>
+                  <option value="High School">High School</option>
+                  <option value="Bachelors">Bachelors</option>
+                  <option value="Masters">Masters</option>
+                  <option value="PhD">PhD</option>
                 </select>
               </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-black uppercase text-black">Stream</label>
+              <div>
+                <label className="text-[11px] font-mono uppercase text-black/55">Stream</label>
                 <input
                   type="text"
                   value={stream}
                   onChange={(e) => setStream(e.target.value)}
-                  className="w-full border-4 border-black bg-[#FFFBED] px-4 py-3 text-base font-bold text-black outline-none focus:bg-[#EAFF00] shadow-inner transition-all uppercase"
-                  placeholder="E.G. COMPUTER SCIENCE"
+                  className="mt-1.5 w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] px-4 py-3 text-sm outline-none focus:border-black focus:bg-white"
+                  placeholder="Computer Science"
                 />
               </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-black uppercase text-black">
-                  Year of Graduation
-                </label>
+              <div>
+                <label className="text-[11px] font-mono uppercase text-black/55">Graduation year</label>
                 <input
                   type="text"
                   value={yearOfGraduation}
                   onChange={(e) => setYearOfGraduation(e.target.value)}
-                  className="w-full border-4 border-black bg-[#FFFBED] px-4 py-3 text-base font-bold text-black outline-none focus:bg-[#EAFF00] shadow-inner transition-all uppercase"
-                  placeholder="E.G. 2024"
+                  className="mt-1.5 w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] px-4 py-3 text-sm outline-none focus:border-black focus:bg-white"
+                  placeholder="2025"
                 />
               </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-black uppercase text-black">
-                  College/University
-                </label>
+              <div>
+                <label className="text-[11px] font-mono uppercase text-black/55">College / university</label>
                 <input
                   type="text"
                   value={college}
                   onChange={(e) => setCollege(e.target.value)}
-                  className="w-full border-4 border-black bg-[#FFFBED] px-4 py-3 text-base font-bold text-black outline-none focus:bg-[#EAFF00] shadow-inner transition-all uppercase"
-                  placeholder="E.G. MIT"
+                  className="mt-1.5 w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] px-4 py-3 text-sm outline-none focus:border-black focus:bg-white"
+                  placeholder="MIT"
                 />
               </div>
-
-              <div className="space-y-2 md:col-span-2">
-                <label className="text-sm font-black uppercase text-black">
-                  LinkedIn Profile <span className="text-black/50">(Optional)</span>
+              <div className="md:col-span-2">
+                <label className="text-[11px] font-mono uppercase text-black/55">
+                  LinkedIn profile (optional)
                 </label>
                 <input
                   type="text"
                   value={linkedinProfile}
                   onChange={(e) => setLinkedinProfile(e.target.value)}
-                  className="w-full border-4 border-black bg-[#FFFBED] px-4 py-3 text-base font-bold text-black outline-none focus:bg-[#EAFF00] shadow-inner transition-all"
+                  className="mt-1.5 w-full rounded-[14px] border border-black/15 bg-[#f7f7f5] px-4 py-3 text-sm outline-none focus:border-black focus:bg-white"
                   placeholder="https://linkedin.com/in/username"
                 />
               </div>
             </div>
 
-            <div className="mt-8 flex items-center justify-between gap-4 border-t-4 border-black pt-6">
+            <div className="mt-8 flex items-center justify-between gap-4 pt-5 border-t border-black/10">
               <button
+                type="button"
                 onClick={() => setStep(1)}
-                className="border-4 border-black bg-white px-6 py-3 text-base font-black uppercase text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-1 hover:translate-y-1 transition-all"
+                className="rounded-full border border-black/20 px-6 py-3 text-sm font-semibold text-black hover:bg-[#f7f7f5] cursor-pointer"
               >
-                BACK
+                Back
               </button>
               <button
+                type="button"
                 onClick={() => void handleSaveEducation()}
                 disabled={uploading || !degree || !stream || !yearOfGraduation || !college}
-                className="border-4 border-black bg-[#FF3366] px-8 py-3 text-base font-black uppercase text-white shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition-all hover:bg-black hover:shadow-none hover:translate-x-1 hover:translate-y-1 disabled:opacity-50"
+                className="rounded-full bg-black px-7 py-3 text-sm font-semibold text-white hover:bg-[#1e1e1e] disabled:opacity-40 cursor-pointer"
               >
-                {uploading ? "SAVING..." : "CONTINUE"}
+                {uploading ? "Saving..." : "Continue"}
               </button>
             </div>
-            {message && (
-              <p className="mt-4 text-center text-sm font-black uppercase text-[#FF3366]">
-                {message}
-              </p>
-            )}
+            {message && <p className="mt-3 text-center text-xs font-medium text-[#d9461f]">{message}</p>}
           </motion.div>
         )}
 
         {step === 3 && (
           <motion.div
             key="step3"
-            initial={{ opacity: 0, x: 50 }}
+            initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -50 }}
-            transition={{ duration: 0.4 }}
-            className="w-full max-w-2xl border-8 border-black bg-white p-8 shadow-[12px_12px_0px_0px_rgba(0,0,0,1)]"
+            exit={{ opacity: 0, x: -24 }}
+            className="w-full max-w-xl rounded-[32px] bg-white p-8 md:p-10 shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5"
           >
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b-8 border-black pb-6">
+            <div className="flex flex-wrap items-start justify-between gap-4 pb-6 mb-6 border-b border-black/10">
               <div>
-                <p className="inline-block border-4 border-black bg-[#7B61FF] px-3 py-1 text-xs font-black uppercase tracking-[0.2em] text-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                  Step 3 of 3
-                </p>
-                <h2 className="mt-4 text-3xl md:text-4xl font-black uppercase text-black tracking-tight">
+                <p className="font-hand text-xl text-black/60">Step 3 of 3</p>
+                <h2 className="text-3xl font-semibold tracking-[-0.03em] text-black mt-1">
                   {manualMode ? "Paste your resume" : "Upload your resume"}
                 </h2>
-                <p className="mt-1 text-sm font-bold uppercase text-black/60">
-                  {manualMode
-                    ? "Paste the text directly to complete setup."
-                    : "Drag & drop a PDF. Max 5MB."}
-                </p>
               </div>
               <button
                 type="button"
@@ -433,21 +372,19 @@ export default function OnboardingPage() {
                   setManualMode(!manualMode);
                   setMessage(null);
                 }}
-                className="border-4 border-black bg-[#EAFF00] px-4 py-2 text-xs font-black uppercase text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-1 hover:translate-y-1 transition-all shrink-0"
+                className="rounded-full bg-[#e2f298] px-4 py-1.5 text-xs font-semibold text-black hover:bg-black hover:text-white transition-colors cursor-pointer"
               >
-                {manualMode ? "SWITCH TO UPLOAD" : "PASTE MANUALLY"}
+                {manualMode ? "Upload PDF instead" : "Paste manually"}
               </button>
             </div>
 
             {manualMode ? (
-              <div className="mt-8">
-                <textarea
-                  value={manualResumeText}
-                  onChange={(e) => setManualResumeText(e.target.value)}
-                  className="w-full h-[260px] border-4 border-black bg-[#FFFBED] p-5 text-sm font-bold text-black placeholder:text-black/40 outline-none focus:bg-white shadow-inner resize-none font-mono"
-                  placeholder="Paste your resume contents, experience, and skills here..."
-                />
-              </div>
+              <textarea
+                value={manualResumeText}
+                onChange={(e) => setManualResumeText(e.target.value)}
+                className="w-full h-60 rounded-[20px] border border-black/15 bg-[#f7f7f5] p-5 text-xs font-mono text-black outline-none focus:border-black focus:bg-white resize-none"
+                placeholder="Paste your resume contents, experience, and skills here..."
+              />
             ) : (
               <div
                 onDragOver={(e) => {
@@ -456,60 +393,52 @@ export default function OnboardingPage() {
                 }}
                 onDragLeave={() => setDragOver(false)}
                 onDrop={handleDrop}
-                className={`mt-8 flex min-h-[260px] flex-col items-center justify-center border-4 border-dashed border-black transition-all ${
-                  dragOver ? "bg-[#00E5FF]" : "bg-[#FFFBED]"
-                } px-6 text-center`}
+                className={`flex min-h-[240px] flex-col items-center justify-center rounded-[24px] border border-dashed transition-colors px-6 text-center ${
+                  dragOver ? "border-black bg-[#e2f298]" : "border-black/20 bg-[#f7f7f5]"
+                }`}
               >
                 <input
                   ref={inputRef}
                   type="file"
                   accept="application/pdf"
                   className="hidden"
-                  onChange={(e) => handleFile(e.target.files)}
+                  onChange={(e) => setFile(e.target.files?.[0] || null)}
                 />
-
-                <div className="mb-4 border-4 border-black bg-[#EAFF00] p-4 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                  <Upload className="w-10 h-10 text-black" strokeWidth={3} />
+                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#c4f041]">
+                  <Upload size={22} className="text-black" />
                 </div>
-
-                <p className="text-base font-black uppercase text-black">
-                  {file ? file.name : "DROP YOUR PDF HERE OR CLICK TO BROWSE"}
+                <p className="text-sm font-semibold text-black">
+                  {file ? file.name : "Drop your PDF here or browse"}
                 </p>
-                <p className="mt-2 text-xs font-bold uppercase text-black/60">
-                  ONLY PDF SUPPORTED (MAX 5MB)
-                </p>
+                <p className="mt-1 text-xs font-mono text-black/50 uppercase">PDF only · Max 5MB</p>
                 <button
                   type="button"
                   onClick={() => inputRef.current?.click()}
-                  className="mt-6 border-4 border-black bg-black px-6 py-3 text-sm font-black uppercase text-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:bg-[#00E5FF] hover:text-black transition-all"
+                  className="mt-5 rounded-full bg-black px-5 py-2 text-xs font-semibold text-white cursor-pointer"
                 >
-                  BROWSE FILES
+                  Browse files
                 </button>
               </div>
             )}
 
-            <div className="mt-8 flex items-center justify-between gap-4 border-t-4 border-black pt-6">
+            <div className="mt-8 flex items-center justify-between gap-4 pt-5 border-t border-black/10">
               <button
                 type="button"
                 onClick={() => setStep(2)}
-                className="border-4 border-black bg-white px-6 py-3 text-base font-black uppercase text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-1 hover:translate-y-1 transition-all"
+                className="rounded-full border border-black/20 px-6 py-3 text-sm font-semibold text-black hover:bg-[#f7f7f5] cursor-pointer"
               >
-                BACK
+                Back
               </button>
               <button
                 type="button"
                 onClick={() => void parseAndSave()}
                 disabled={uploading || (manualMode ? !manualResumeText.trim() : !file)}
-                className="border-4 border-black bg-[#FF3366] px-8 py-3 text-base font-black uppercase text-white shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition-all hover:bg-black hover:shadow-none hover:translate-x-1 hover:translate-y-1 disabled:opacity-50"
+                className="rounded-full bg-black px-7 py-3 text-sm font-semibold text-white hover:bg-[#1e1e1e] disabled:opacity-40 cursor-pointer"
               >
-                {uploading ? "PROCESSING..." : "FINISH ONBOARDING"}
+                {uploading ? "Processing..." : "Finish setup"}
               </button>
             </div>
-            {message && (
-              <p className="mt-4 text-center text-sm font-black uppercase text-[#FF3366]">
-                {message}
-              </p>
-            )}
+            {message && <p className="mt-3 text-center text-xs font-medium text-[#d9461f]">{message}</p>}
           </motion.div>
         )}
       </AnimatePresence>
