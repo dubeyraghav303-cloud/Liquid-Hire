@@ -3,6 +3,7 @@
 import { Suspense, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 import Webcam from "react-webcam";
 import {
   AlertTriangle,
@@ -695,40 +696,52 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
       </div>
 
       {/* Role Modal */}
-      {showRoleModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 backdrop-blur-sm p-4">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void handleRoleSubmit();
-            }}
-            className="w-full max-w-md rounded-[32px] bg-white p-8 shadow-[0_24px_80px_rgba(0,0,0,0.16)] border border-black/5 space-y-5"
+      <AnimatePresence>
+        {showRoleModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 backdrop-blur-sm p-4"
           >
-            <div>
-              <p className="font-hand text-2xl text-black/65">Ready?</p>
-              <h2 className="text-3xl font-semibold tracking-[-0.03em] text-black mt-1">
-                Start your interview
-              </h2>
-              <p className="text-sm text-black/60 mt-2">
-                Which role are you practicing for? We&apos;ll tailor the 5-stage rubric accordingly.
-              </p>
-            </div>
-            <input
-              autoFocus
-              className="w-full rounded-[16px] border border-black/15 bg-[#f7f7f5] px-4 py-3.5 text-sm font-medium text-black placeholder:text-black/40 outline-none focus:border-black focus:bg-white transition-colors"
-              placeholder="e.g. Senior Frontend Developer"
-              value={manualRole}
-              onChange={(e) => setManualRole(e.target.value)}
-            />
-            <button
-              type="submit"
-              className="w-full rounded-full bg-black py-3.5 text-sm font-semibold text-white hover:bg-[#1e1e1e] transition-colors cursor-pointer"
+            <motion.form
+              initial={{ opacity: 0, scale: 0.94, y: 18 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 12 }}
+              transition={{ type: "spring", stiffness: 360, damping: 28 }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleRoleSubmit();
+              }}
+              className="w-full max-w-md rounded-[32px] bg-white p-8 shadow-[0_24px_80px_rgba(0,0,0,0.16)] border border-black/5 space-y-5"
             >
-              Begin interview
-            </button>
-          </form>
-        </div>
-      )}
+              <div>
+                <p className="font-hand text-2xl text-black/65">Ready?</p>
+                <h2 className="text-3xl font-semibold tracking-[-0.03em] text-black mt-1">
+                  Start your interview
+                </h2>
+                <p className="text-sm text-black/60 mt-2">
+                  Which role are you practicing for? We&apos;ll tailor the 5-stage rubric accordingly.
+                </p>
+              </div>
+              <input
+                autoFocus
+                className="w-full rounded-[16px] border border-black/15 bg-[#f7f7f5] px-4 py-3.5 text-sm font-medium text-black placeholder:text-black/40 outline-none focus:border-black focus:bg-white transition-colors"
+                placeholder="e.g. Senior Frontend Developer"
+                value={manualRole}
+                onChange={(e) => setManualRole(e.target.value)}
+              />
+              <button
+                type="submit"
+                className="w-full rounded-full bg-black py-3.5 text-sm font-semibold text-white hover:bg-[#1e1e1e] active:scale-[0.98] transition-all cursor-pointer"
+              >
+                Begin interview
+              </button>
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Stage Bar & Telemetry Strip */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -815,20 +828,39 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
             {isAiSpeaking ? "Interviewer speaking" : "Your turn — speak now"}
           </span>
         </div>
-        <p className="text-xl md:text-3xl font-semibold tracking-[-0.025em] leading-snug text-black">
-          {currentQuestion}
-        </p>
+        <div className="overflow-hidden min-h-[2.5rem]">
+          <AnimatePresence mode="wait">
+            <motion.p
+              key={currentQuestion}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="text-xl md:text-3xl font-semibold tracking-[-0.025em] leading-snug text-black"
+            >
+              {currentQuestion}
+            </motion.p>
+          </AnimatePresence>
+        </div>
       </div>
 
       {/* Proctoring Alert */}
-      {proctorState.isCheating && (
-        <div className="flex items-center gap-3 rounded-[20px] bg-[#fa8e66] px-5 py-3.5 text-black shadow-sm">
-          <AlertTriangle size={20} strokeWidth={2.2} className="shrink-0" />
-          <p className="text-sm font-semibold">
-            Proctoring alert: {proctorState.warningMessage}
-          </p>
-        </div>
-      )}
+      <AnimatePresence>
+        {proctorState.isCheating && (
+          <motion.div
+            initial={{ opacity: 0, y: -10, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, scale: 0.98 }}
+            transition={{ type: "spring", stiffness: 380, damping: 28 }}
+            className="flex items-center gap-3 rounded-[20px] bg-[#fa8e66] px-5 py-3.5 text-black shadow-sm"
+          >
+            <AlertTriangle size={20} strokeWidth={2.2} className="shrink-0" />
+            <p className="text-sm font-semibold">
+              Proctoring alert: {proctorState.warningMessage}
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Studio Video Area */}
       <div className="rounded-[32px] bg-white p-4 md:p-6 shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5 space-y-5">
@@ -888,6 +920,41 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
                 <span className="mt-1 inline-block rounded-full border border-black/15 bg-white/70 px-3 py-0.5 text-[10px] font-mono uppercase text-black/75">
                   {isAiSpeaking ? "Speaking..." : "Listening..."}
                 </span>
+              </div>
+
+              {/* 5-bar live audio equalizer */}
+              <div
+                aria-hidden="true"
+                className="flex h-9 items-center justify-center gap-1.5"
+              >
+                {[0.55, 0.9, 1.0, 0.75, 0.5].map((weight, idx) => {
+                  const micHeight = Math.max(
+                    18,
+                    Math.min(100, currentVolume * 2.2 * weight)
+                  );
+                  return (
+                    <motion.span
+                      key={idx}
+                      className="w-1.5 rounded-full bg-black"
+                      animate={
+                        isAiSpeaking
+                          ? { height: ["20%", `${55 + idx * 9}%`, "25%"] }
+                          : { height: `${micHeight}%` }
+                      }
+                      transition={
+                        isAiSpeaking
+                          ? {
+                              duration: 0.65,
+                              repeat: Infinity,
+                              repeatType: "mirror",
+                              ease: "easeInOut",
+                              delay: idx * 0.1,
+                            }
+                          : { duration: 0.12, ease: "easeOut" }
+                      }
+                    />
+                  );
+                })}
               </div>
             </div>
 

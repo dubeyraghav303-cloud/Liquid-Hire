@@ -83,3 +83,50 @@ a {
   height: 5px;
   background: #000000;
 }
+
+@keyframes loopsii-shimmer-sweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.loopsii-shimmer {
+  background: linear-gradient(
+    110deg,
+    #e8e8e6 20%,
+    #f7f7f5 42%,
+    #ffffff 50%,
+    #f7f7f5 58%,
+    #e8e8e6 80%
+  );
+  background-size: 200% 100%;
+  animation: loopsii-shimmer-sweep 1.6s ease-in-out infinite;
+}
+
+.loopsii-perspective {
+  perspective: 900px;
+}
+
+.loopsii-tilt-card {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loopsii-shimmer {
+    animation: none;
+    background: #eaeae8;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

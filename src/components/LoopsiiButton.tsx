@@ -45,12 +45,14 @@ export default function LoopsiiButton({
 
   const inner = (
     <span
-      className={`group inline-flex items-center whitespace-nowrap font-semibold tracking-[-0.02em] transition-transform duration-200 ${
-        disabled ? "opacity-50 cursor-not-allowed" : "hover:-translate-y-0.5 active:translate-y-0"
+      className={`group inline-flex items-center whitespace-nowrap font-semibold tracking-[-0.02em] transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
+        disabled
+          ? "opacity-50 cursor-not-allowed"
+          : "hover:-translate-y-0.5 active:scale-[0.97] active:translate-y-0"
       } ${className}`}
     >
       <span
-        className={`flex items-center justify-center rounded-full -mr-1.5 -rotate-12 group-hover:rotate-0 transition-transform duration-300 ${circleClass} ${
+        className={`relative overflow-hidden flex items-center justify-center rounded-full -mr-1.5 -rotate-12 group-hover:rotate-0 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${circleClass} ${
           isSolid
             ? "bg-black text-white"
             : "border border-black/25 bg-white text-black group-hover:bg-black group-hover:text-white group-hover:border-black"
@@ -59,7 +61,13 @@ export default function LoopsiiButton({
         <ArrowUpRight
           size={iconSize}
           strokeWidth={2.2}
-          className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+          className="transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[150%] group-hover:-translate-y-[150%]"
+        />
+        <ArrowUpRight
+          size={iconSize}
+          strokeWidth={2.2}
+          aria-hidden="true"
+          className="absolute -translate-x-[150%] translate-y-[150%] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0 group-hover:translate-y-0"
         />
       </span>
       <span

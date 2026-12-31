@@ -3,6 +3,7 @@
 import { use, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { experimental_useObject as useObject } from '@ai-sdk/react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { z } from 'zod';
 import {
   AlertTriangle,
@@ -17,6 +18,8 @@ import {
 } from 'lucide-react';
 import { createSupabaseBrowserClient } from '@/utils/supabase/client';
 import { analyzeResumeATS } from '@/lib/atsEngine';
+import BauhausLoader from '@/components/motion/BauhausLoader';
+import AnimatedNumber from '@/components/motion/AnimatedNumber';
 import { PDFDownloadLink, Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 
 type TailorOutput = {
@@ -273,7 +276,7 @@ export default function TailorPage({ params }: { params: Promise<{ id: string }>
   if (!job) {
     return (
       <div className="flex h-[420px] w-full items-center justify-center rounded-[32px] bg-white shadow-[0_4px_45px_rgba(0,0,0,0.05)]">
-        <Wand2 className="h-8 w-8 animate-spin text-black/60" />
+        <BauhausLoader label="Loading job details..." />
       </div>
     );
   }
@@ -316,14 +319,18 @@ export default function TailorPage({ params }: { params: Promise<{ id: string }>
                 <p className="text-[10px] font-mono uppercase text-black/50">
                   {tailoredATS ? 'Tailored' : 'Baseline'}
                 </p>
-                <p className="text-2xl font-semibold text-black">{activeATS.atsScore}/100</p>
+                <p className="text-2xl font-semibold text-black">
+                  <AnimatedNumber value={activeATS.atsScore} suffix="/100" />
+                </p>
               </div>
               <div className="rounded-[14px] bg-white p-3 border border-black/5">
                 <p className="text-[10px] font-mono uppercase text-black/50">Coverage</p>
                 <p className="text-2xl font-semibold text-black">
-                  {activeATS.keywordCoveragePct !== null
-                    ? `${activeATS.keywordCoveragePct}%`
-                    : 'N/A'}
+                  {activeATS.keywordCoveragePct !== null ? (
+                    <AnimatedNumber value={activeATS.keywordCoveragePct} suffix="%" />
+                  ) : (
+                    'N/A'
+                  )}
                 </p>
               </div>
             </div>
@@ -415,21 +422,37 @@ export default function TailorPage({ params }: { params: Promise<{ id: string }>
                   type="button"
                   onClick={() => void handleSaveToTracker()}
                   disabled={savedTracker}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-colors active:scale-[0.97] overflow-hidden ${
                     savedTracker
                       ? 'border-transparent bg-[#bce6fa] text-black cursor-default'
                       : 'border-black/20 bg-white text-black hover:bg-black hover:text-white cursor-pointer'
                   }`}
                 >
-                  {savedTracker ? (
-                    <>
-                      <Check size={13} /> Saved
-                    </>
-                  ) : (
-                    <>
-                      <BookmarkPlus size={13} /> Save to tracker
-                    </>
-                  )}
+                  <AnimatePresence mode="wait" initial={false}>
+                    {savedTracker ? (
+                      <motion.span
+                        key="saved"
+                        initial={{ opacity: 0, y: 5, scale: 0.9 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -5, scale: 0.9 }}
+                        transition={{ duration: 0.16 }}
+                        className="inline-flex items-center gap-1.5"
+                      >
+                        <Check size={13} /> Saved
+                      </motion.span>
+                    ) : (
+                      <motion.span
+                        key="save"
+                        initial={{ opacity: 0, y: 5, scale: 0.9 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -5, scale: 0.9 }}
+                        transition={{ duration: 0.16 }}
+                        className="inline-flex items-center gap-1.5"
+                      >
+                        <BookmarkPlus size={13} /> Save to tracker
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
                 </button>
                 <PDFDownloadLink
                   document={<TailoredPDF data={object} fullName={profileName} />}
@@ -482,9 +505,9 @@ export default function TailorPage({ params }: { params: Promise<{ id: string }>
           )}
 
           {isLoading && !object && (
-            <div className="flex h-full min-h-[480px] flex-col items-center justify-center gap-4">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#c4f041]">
-                <Wand2 size={28} className="animate-spin text-black" />
+            <div className="flex h-full min-h-[480px] flex-col items-center justify-center gap-5">
+              <div className="flex h-20 w-36 items-center justify-center rounded-full bg-white shadow-[0_4px_24px_rgba(0,0,0,0.05)] border border-black/5">
+                <BauhausLoader />
               </div>
               <p className="text-lg font-semibold text-black">Tailoring your resume...</p>
               <p className="text-xs text-black/55">Matching skills and rewriting experience bullets</p>
@@ -562,17 +585,33 @@ export default function TailorPage({ params }: { params: Promise<{ id: string }>
                     <button
                       type="button"
                       onClick={() => void handleCopySnippet()}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#c4f041] px-4 py-1.5 text-xs font-semibold text-black hover:bg-black hover:text-white transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#c4f041] px-4 py-1.5 text-xs font-semibold text-black hover:bg-black hover:text-white active:scale-[0.97] transition-all cursor-pointer overflow-hidden"
                     >
-                      {copiedSnippet ? (
-                        <>
-                          <Check size={13} /> Copied
-                        </>
-                      ) : (
-                        <>
-                          <Copy size={13} /> Copy email
-                        </>
-                      )}
+                      <AnimatePresence mode="wait" initial={false}>
+                        {copiedSnippet ? (
+                          <motion.span
+                            key="copied"
+                            initial={{ opacity: 0, y: 5, scale: 0.9 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: -5, scale: 0.9 }}
+                            transition={{ duration: 0.16 }}
+                            className="inline-flex items-center gap-1.5"
+                          >
+                            <Check size={13} /> Copied
+                          </motion.span>
+                        ) : (
+                          <motion.span
+                            key="copy"
+                            initial={{ opacity: 0, y: 5, scale: 0.9 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: -5, scale: 0.9 }}
+                            transition={{ duration: 0.16 }}
+                            className="inline-flex items-center gap-1.5"
+                          >
+                            <Copy size={13} /> Copy email
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
                     </button>
                   </div>
                   <p className="text-sm text-black/75 leading-relaxed whitespace-pre-wrap">

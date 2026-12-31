@@ -27,6 +27,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { getPlanLimits, hasAiInterviewAccess } from "@/lib/quotas";
 import LoopsiiButton from "@/components/LoopsiiButton";
+import AnimatedNumber from "@/components/motion/AnimatedNumber";
 
 const InterviewItem = ({
   id,
@@ -311,7 +312,7 @@ export default function DashboardPage() {
           </div>
           <div className="mt-6">
             <p className="text-6xl font-semibold tracking-[-0.04em] text-black leading-none">
-              {totalInterviews}
+              <AnimatedNumber value={totalInterviews} />
             </p>
             <p className="mt-2 text-xs font-medium text-black/65">
               Structured 5-stage practice sessions
@@ -336,7 +337,7 @@ export default function DashboardPage() {
           <div className="flex items-end justify-between mt-4">
             <div>
               <p className="text-5xl font-semibold tracking-[-0.04em] text-black leading-none">
-                {profile.completion}%
+                <AnimatedNumber value={profile.completion} suffix="%" />
               </p>
               <p className="mt-2 text-xs font-medium text-black/55">
                 Improves ATS &amp; tailoring quality
@@ -345,13 +346,16 @@ export default function DashboardPage() {
             <div className="relative h-20 w-20 shrink-0">
               <svg className="h-full w-full -rotate-90" viewBox="0 0 112 112">
                 <circle cx="56" cy="56" r="46" stroke="rgba(0,0,0,0.08)" strokeWidth="8" fill="none" />
-                <circle
+                <motion.circle
                   cx="56"
                   cy="56"
                   r="46"
                   stroke="#000000"
                   strokeWidth="8"
-                  strokeDasharray={`${progress} ${circumference - progress}`}
+                  strokeDasharray={circumference}
+                  initial={{ strokeDashoffset: circumference }}
+                  animate={{ strokeDashoffset: circumference - progress }}
+                  transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
                   strokeLinecap="round"
                   fill="none"
                 />
@@ -492,14 +496,19 @@ export default function DashboardPage() {
                   bg: "bg-[#f3bd77]",
                   action: () => router.push("/roast"),
                 },
-              ].map((tile) => (
-                <button
+              ].map((tile, idx) => (
+                <motion.button
                   key={tile.title}
                   type="button"
                   onClick={tile.action}
-                  className={`${tile.bg} group rounded-[20px] p-5 text-left flex items-center gap-4 transition-transform duration-200 hover:-translate-y-1 cursor-pointer`}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.38, delay: 0.08 + idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                  whileHover={{ y: -4, scale: 1.015 }}
+                  whileTap={{ scale: 0.98 }}
+                  className={`${tile.bg} group rounded-[20px] p-5 text-left flex items-center gap-4 hover:shadow-[0_10px_28px_rgba(0,0,0,0.07)] transition-shadow cursor-pointer`}
                 >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/80 text-black">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/80 text-black transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-110 group-hover:-rotate-8">
                     <tile.icon size={18} strokeWidth={2} />
                   </span>
                   <div>
@@ -508,7 +517,7 @@ export default function DashboardPage() {
                     </p>
                     <p className="text-xs font-medium text-black/65">{tile.desc}</p>
                   </div>
-                </button>
+                </motion.button>
               ))}
             </div>
           </div>

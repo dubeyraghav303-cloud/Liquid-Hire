@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 import { ExternalLink, Play, Plus, Save, Trash2, X } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/utils/supabase/client";
+import BauhausLoader from "@/components/motion/BauhausLoader";
 
 type AppStatus =
   | "saved"
@@ -167,8 +169,8 @@ export default function ApplicationsPage() {
   if (loading) {
     return (
       <div className="flex h-[50vh] items-center justify-center">
-        <div className="rounded-full bg-white border border-black/10 px-6 py-2.5 text-sm font-medium text-black shadow-sm">
-          Loading pipeline...
+        <div className="rounded-[28px] bg-white border border-black/5 px-10 py-8 shadow-[0_4px_30px_rgba(0,0,0,0.05)]">
+          <BauhausLoader label="Loading pipeline..." />
         </div>
       </div>
     );
@@ -225,13 +227,19 @@ export default function ApplicationsPage() {
                     Empty
                   </div>
                 ) : (
-                  cards.map((app) => {
-                    const roleTitle = app.job_title || "Untitled Role";
-                    return (
-                      <div
-                        key={app.id}
-                        className="rounded-[16px] bg-white p-4 shadow-[0_2px_16px_rgba(0,0,0,0.04)] border border-black/5 space-y-3"
-                      >
+                  <AnimatePresence initial={false}>
+                    {cards.map((app) => {
+                      const roleTitle = app.job_title || "Untitled Role";
+                      return (
+                        <motion.div
+                          key={app.id}
+                          layout
+                          initial={{ opacity: 0, scale: 0.94, y: 8 }}
+                          animate={{ opacity: 1, scale: 1, y: 0 }}
+                          exit={{ opacity: 0, scale: 0.92, y: -6 }}
+                          transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                          className="rounded-[16px] bg-white p-4 shadow-[0_2px_16px_rgba(0,0,0,0.04)] border border-black/5 space-y-3"
+                        >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <h3 className="text-xs font-semibold text-black leading-snug">
@@ -342,9 +350,10 @@ export default function ApplicationsPage() {
                             <Trash2 size={11} />
                           </button>
                         </div>
-                      </div>
+                      </motion.div>
                     );
-                  })
+                  })}
+                  </AnimatePresence>
                 )}
               </div>
             </div>
@@ -353,12 +362,23 @@ export default function ApplicationsPage() {
       </div>
 
       {/* Add Modal */}
-      {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 backdrop-blur-sm p-4">
-          <form
-            onSubmit={(e) => void handleAddApplication(e)}
-            className="w-full max-w-lg rounded-[32px] bg-white p-7 md:p-8 shadow-[0_24px_80px_rgba(0,0,0,0.16)] border border-black/5 space-y-5"
+      <AnimatePresence>
+        {showAddModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 backdrop-blur-sm p-4"
           >
+            <motion.form
+              initial={{ opacity: 0, scale: 0.94, y: 18 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 12 }}
+              transition={{ type: "spring", stiffness: 360, damping: 28 }}
+              onSubmit={(e) => void handleAddApplication(e)}
+              className="w-full max-w-lg rounded-[32px] bg-white p-7 md:p-8 shadow-[0_24px_80px_rgba(0,0,0,0.16)] border border-black/5 space-y-5"
+            >
             <div className="flex items-center justify-between pb-3 border-b border-black/10">
               <div>
                 <p className="font-hand text-xl text-black/60 leading-none">Add role</p>
@@ -446,13 +466,14 @@ export default function ApplicationsPage() {
 
             <button
               type="submit"
-              className="w-full rounded-full bg-black py-3.5 text-sm font-semibold text-white hover:bg-[#1e1e1e] transition-colors cursor-pointer"
+              className="w-full rounded-full bg-black py-3.5 text-sm font-semibold text-white hover:bg-[#1e1e1e] active:scale-[0.98] transition-all cursor-pointer"
             >
               Save application
             </button>
-          </form>
-        </div>
-      )}
+          </motion.form>
+        </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

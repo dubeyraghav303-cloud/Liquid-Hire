@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { experimental_useObject as useObject } from '@ai-sdk/react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -10,7 +11,6 @@ import {
   History,
   RotateCcw,
   Share2,
-  Terminal,
   TrendingDown,
   TrendingUp,
   Upload,
@@ -19,6 +19,8 @@ import { z } from 'zod';
 import Link from 'next/link';
 import { MAX_PDF_BYTES } from '@/lib/config';
 import { createSupabaseBrowserClient } from '@/utils/supabase/client';
+import BauhausLoader from '@/components/motion/BauhausLoader';
+import AnimatedNumber from '@/components/motion/AnimatedNumber';
 
 const roastSchema = z.object({
   roast_summary: z.string(),
@@ -227,31 +229,43 @@ export default function RoastPage() {
 
         {/* Loading */}
         {isLoading && !object && (
-          <div className="max-w-md mx-auto rounded-[32px] bg-[#c4f041] p-12 text-center shadow-[0_4px_45px_rgba(0,0,0,0.05)] space-y-4">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-white">
-              <Terminal size={24} className="animate-spin text-black" />
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="max-w-md mx-auto rounded-[32px] bg-[#c4f041] p-12 text-center shadow-[0_4px_45px_rgba(0,0,0,0.05)] space-y-5"
+          >
+            <div className="mx-auto flex h-20 w-36 items-center justify-center rounded-full bg-white shadow-sm">
+              <BauhausLoader />
             </div>
             <p className="text-xl font-semibold tracking-tight text-black">
               Scanning your resume...
             </p>
-          </div>
+            <p className="text-xs font-medium text-black/65">
+              Checking quantified impact, keywords &amp; passive phrasing
+            </p>
+          </motion.div>
         )}
 
         {/* Results */}
         {object && (
           <div className="grid md:grid-cols-[0.8fr_1.2fr] gap-6 items-start">
-            <div className="rounded-[32px] bg-[#111111] text-white p-10 flex flex-col items-center justify-center text-center min-h-[360px] shadow-[0_8px_40px_rgba(0,0,0,0.12)]">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className="rounded-[32px] bg-[#111111] text-white p-10 flex flex-col items-center justify-center text-center min-h-[360px] shadow-[0_8px_40px_rgba(0,0,0,0.12)]"
+            >
               <Flame size={36} className="text-[#fa8e66] mb-4" strokeWidth={1.8} />
               <span className="text-[10px] font-mono uppercase tracking-[0.08em] text-white/55">
                 Burn score
               </span>
               <p className={`text-8xl font-semibold tracking-[-0.05em] mt-2 ${burnColor(object.burn_score ?? 0)}`}>
-                {object.burn_score ?? 0}
+                <AnimatedNumber value={object.burn_score ?? 0} />
               </p>
               <span className="mt-5 rounded-full bg-white/10 px-4 py-1 text-xs font-mono uppercase text-white/85">
                 {getVerdict(object.burn_score ?? 0)}
               </span>
-            </div>
+            </motion.div>
 
             <div className="space-y-5">
               <div className="rounded-[28px] bg-white p-7 shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5">
@@ -275,17 +289,33 @@ export default function RoastPage() {
                 <button
                   type="button"
                   onClick={() => void handleShare()}
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#c4f041] py-3 text-xs font-semibold text-black hover:bg-black hover:text-white transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#c4f041] py-3 text-xs font-semibold text-black hover:bg-black hover:text-white active:scale-[0.98] transition-all cursor-pointer overflow-hidden"
                 >
-                  {copied ? (
-                    <>
-                      <Check size={14} /> Copied!
-                    </>
-                  ) : (
-                    <>
-                      <Share2 size={14} /> Share result
-                    </>
-                  )}
+                  <AnimatePresence mode="wait" initial={false}>
+                    {copied ? (
+                      <motion.span
+                        key="copied"
+                        initial={{ opacity: 0, y: 6, scale: 0.9 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -6, scale: 0.9 }}
+                        transition={{ duration: 0.16 }}
+                        className="inline-flex items-center gap-2"
+                      >
+                        <Check size={14} /> Copied!
+                      </motion.span>
+                    ) : (
+                      <motion.span
+                        key="share"
+                        initial={{ opacity: 0, y: 6, scale: 0.9 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -6, scale: 0.9 }}
+                        transition={{ duration: 0.16 }}
+                        className="inline-flex items-center gap-2"
+                      >
+                        <Share2 size={14} /> Share result
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
                 </button>
                 <button
                   type="button"
