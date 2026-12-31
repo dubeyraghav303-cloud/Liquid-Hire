@@ -411,6 +411,32 @@ export default function Home() {
            </div>
         </section>
 
+        {/* FOOTER */}
+        <footer className="mt-28 border-t-8 border-black pt-10 flex flex-col sm:flex-row items-center justify-between gap-6">
+          <div className="flex items-center gap-3">
+            <span className="border-4 border-black bg-[#EAFF00] px-3 py-1 text-sm font-black uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+              AUTHIN
+            </span>
+            <span className="text-xs font-bold uppercase text-black/60">
+              &copy; {new Date().getFullYear()} All rights reserved.
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-6 text-sm font-black uppercase text-black">
+            <Link href="/roast" className="hover:underline decoration-4 decoration-[#FF3366]">
+              Resume Roast
+            </Link>
+            <Link href="/login" className="hover:underline decoration-4 decoration-[#00E5FF]">
+              Login
+            </Link>
+            <Link href="/privacy" className="hover:underline decoration-4 decoration-[#EAFF00]">
+              Privacy
+            </Link>
+            <Link href="/terms" className="hover:underline decoration-4 decoration-[#7B61FF]">
+              Terms
+            </Link>
+          </div>
+        </footer>
+
       </div>
     </div>
   );

@@ -12,9 +12,33 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+
 export const metadata: Metadata = {
-  title: "Authin | Elevate Your Hiring Experience",
-  description: "Advanced AI-powered candidate intelligence.",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "Authin | AI Interview Prep, Resume Roast & ATS Tailor",
+    template: "%s | Authin",
+  },
+  description:
+    "Practice 5-stage AI mock interviews with live speech & proctoring telemetry, get instant deterministic ATS resume diagnostics, brutal roasts, JD-tailored resumes, and an application Kanban tracker.",
+  openGraph: {
+    title: "Authin | AI Interview Prep, Resume Roast & ATS Tailor",
+    description:
+      "Dominate your next tech interview with 5-stage mock interviews, ATS keyword diagnostics, brutal resume roasts, and job tracking.",
+    type: "website",
+    url: siteUrl,
+    siteName: "Authin",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Authin | AI Interview Prep, Resume Roast & ATS Tailor",
+    description:
+      "5-stage mock interviews, deterministic ATS diagnostics, brutal resume roasts, and job application tracking.",
+  },
+  icons: {
+    icon: "/favicon.ico",
+  },
 };
 
 export default function RootLayout({

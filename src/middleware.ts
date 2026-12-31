@@ -11,7 +11,11 @@ export async function middleware(request: NextRequest) {
         path.startsWith('/signup') ||
         path.startsWith('/auth') ||
         path.startsWith('/roast') ||
-        path.startsWith('/api/roast')
+        path.startsWith('/api/roast') ||
+        path.startsWith('/privacy') ||
+        path.startsWith('/terms') ||
+        path === '/robots.txt' ||
+        path === '/sitemap.xml'
     ) {
         return NextResponse.next();
     }
