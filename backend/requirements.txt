@@ -1,9 +1,10 @@
 fastapi
 uvicorn
 pydantic
-google-generativeai
+google-genai
 python-dotenv
 python-multipart
 PyMuPDF
 python-jobspy
 pandas
+httpx

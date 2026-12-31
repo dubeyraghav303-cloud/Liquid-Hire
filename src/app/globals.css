@@ -1,11 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --background: #05030d;
-  --foreground: #f7f7ff;
-  --muted: #c7c8d9;
-  --glow-start: #6a4dfc;
-  --glow-end: #0c0a1f;
+  --background: #fffbed;
+  --foreground: #000000;
+  --accent-yellow: #eaff00;
+  --accent-cyan: #00e5ff;
+  --accent-pink: #ff3366;
+  --accent-purple: #7b61ff;
 }
 
 @theme inline {
@@ -20,10 +21,7 @@
 }
 
 body {
-  background: radial-gradient(circle at 20% 20%, rgba(104, 72, 255, 0.24), transparent 35%),
-    radial-gradient(circle at 80% 10%, rgba(48, 122, 255, 0.25), transparent 32%),
-    radial-gradient(circle at 50% 80%, rgba(123, 52, 255, 0.18), transparent 35%),
-    linear-gradient(135deg, #0a0719 0%, #05030d 45%, #07061a 100%);
+  background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
   min-height: 100vh;
@@ -34,14 +32,6 @@ a {
 }
 
 ::selection {
-  background: rgba(106, 77, 252, 0.35);
+  background: #ff3366;
   color: #fff;
-}
-
-.glass-card {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow:
-    0 20px 60px rgba(0, 0, 0, 0.45),
-    0 0 0 1px rgba(255, 255, 255, 0.03);
 }

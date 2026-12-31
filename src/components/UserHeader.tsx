@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { createSupabaseBrowserClient } from "@/utils/supabase/client";
 import { useRouter } from "next/navigation";
-import { Bell, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 
 export default function UserHeader() {
     const supabase = useMemo(() => createSupabaseBrowserClient(), []);

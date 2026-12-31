@@ -1,49 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Liquid-Hire (Authin)
 
-## Getting Started
+Candidate-focused AI career-prep platform built with **Next.js (App Router)**, **Supabase**, and a **FastAPI** backend powered by Google Gemini (`google-genai`) and Vercel AI SDK v6.
 
-First, run the development server:
+## Features
+- **AI Mock Interviews** (`/interview/[id]`): 15-minute voice/video mock interview with Web Speech STT (plus typed fallback), silence auto-submit, TTS playback, MediaPipe proctoring alerts, and structured post-interview grading reports (`/report/[id]`).
+- **Resume Roast** (`/roast`): Public PDF upload (max 5 MB) returning a streamed Burn Score, blunt summary, and weak points with copy/share support.
+- **Job Search** (`/jobs`): Combines internal Supabase `jobs` with live external board results via `python-jobspy`, with optional **Internships Only** filtering.
+- **Resume Tailor ("Chameleon")** (`/jobs/[id]/tailor`): Streams a tailored summary, experience bullets, highlighted skills, and intro email snippet, with PDF export once complete.
+- **Dashboard & Settings** (`/dashboard`, `/settings`, `/onboarding`): Track interview trends, profile completion, full interview history, and academic/contact details.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Architecture
+- **Frontend & API Routes (`src/`)**: Next.js 16, React 19, Tailwind CSS v4, `@supabase/ssr`, Vercel AI SDK v6 (`streamText` + `Output.object`).
+- **Backend (`backend/main.py`)**: FastAPI, `google-genai`, PyMuPDF, `python-jobspy`, Supabase JWT verification (`Authorization: Bearer <token>`), and per-user rate limiting.
+- **Database (`migrations/`)**: Run `migrations/000_base_schema.sql` in your Supabase SQL Editor to bootstrap a fresh project (`profiles`, `interviews`, `jobs`, `roasts`, `applications` + RLS policies).
 
 ## Environment Variables
 
-To run this project, you will need to add the following environment variables to your `.env.local` file.
+Create a `.env.local` file in the project root:
 
-```bash
+```env
+# Supabase (use the Project API URL, not the dashboard URL)
 NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+
+# Site URL for auth callbacks
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+
+# AI Provider
 GOOGLE_API_KEY=your-google-api-key
-NEXT_PUBLIC_API_BASE=http://localhost:8000 (or your backend URL)
+GEMINI_MODEL=gemini-2.5-flash-lite
+
+# FastAPI Backend
+NEXT_PUBLIC_API_BASE=http://127.0.0.1:8000
+ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
 ```
 
-**Important**: Ensure `NEXT_PUBLIC_SUPABASE_URL` is the **API URL** (e.g., `https://xyz.supabase.co`), NOT the dashboard URL.
+## Local Development
+
+### 1. Start the Next.js Frontend
+```bash
+npm install
+npm run dev
+```
+Open `http://localhost:3000`.
+
+### 2. Start the FastAPI Backend
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r backend/requirements.txt
+uvicorn backend.main:app --reload --port 8000
+```
+
+### 3. Bootstrap Supabase
+Run `migrations/000_base_schema.sql` in the Supabase SQL Editor.
+
+## Verification Commands
+```bash
+npx tsc --noEmit
+npm run lint
+npm run build
+python3 -m py_compile backend/main.py
+```

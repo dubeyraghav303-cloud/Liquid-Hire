@@ -4,8 +4,13 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createSupabaseServerClient } from '@/utils/supabase/server'
 
+function isSafeRedirect(path: FormDataEntryValue | null): path is string {
+    return typeof path === 'string' && path.startsWith('/') && !path.startsWith('//')
+}
+
 export async function login(formData: FormData) {
-    let target = '/dashboard'
+    const requestedNext = formData.get('next')
+    let target = isSafeRedirect(requestedNext) ? requestedNext : '/dashboard'
     try {
         const supabase = await createSupabaseServerClient()
         const email = formData.get('email') as string
@@ -21,9 +26,21 @@ export async function login(formData: FormData) {
             return { error: error.message }
         }
 
-        if (data?.user) {
-            const { data: profile } = await supabase.from('profiles').select('full_name, date_of_birth, degree, stream, year_of_graduation, college, resume_text').eq('id', data.user.id).single()
-            if (!profile?.full_name || !profile?.date_of_birth || !profile?.degree || !profile?.stream || !profile?.year_of_graduation || !profile?.college || !profile?.resume_text) {
+        if (data?.user && target === '/dashboard') {
+            const { data: profile } = await supabase
+                .from('profiles')
+                .select('full_name, date_of_birth, degree, stream, year_of_graduation, college, resume_text')
+                .eq('id', data.user.id)
+                .single()
+            if (
+                !profile?.full_name ||
+                !profile?.date_of_birth ||
+                !profile?.degree ||
+                !profile?.stream ||
+                !profile?.year_of_graduation ||
+                !profile?.college ||
+                !profile?.resume_text
+            ) {
                 target = '/onboarding'
             }
         }

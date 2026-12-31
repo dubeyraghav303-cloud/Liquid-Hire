@@ -3,14 +3,24 @@
 import { Wand2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-export default function TailorButton({ job }: { job: any }) {
+type TailorJob = {
+    id?: string | number;
+    title: string;
+    company?: string;
+    location?: string;
+    source: "internal" | "external";
+    url?: string;
+    description?: string;
+    snippet?: string;
+};
+
+export default function TailorButton({ job }: { job: TailorJob }) {
     const router = useRouter();
 
     const handleTailorClick = () => {
-        if (job.source === 'external') {
-            // Store job data in sessionStorage for retrieval on the tailor page
-            if (typeof window !== 'undefined') {
-                sessionStorage.setItem('temp_tailor_job', JSON.stringify(job));
+        if (job.source === "external") {
+            if (typeof window !== "undefined") {
+                sessionStorage.setItem("temp_tailor_job", JSON.stringify(job));
             }
             router.push(`/jobs/external/tailor`);
         } else {

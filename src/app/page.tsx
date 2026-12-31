@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import LandingNavbar from "@/components/LandingNavbar";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion } from "framer-motion";
 import { useRef, useState } from "react";
-import { ArrowRight, Bot, Target, Shield, Zap, Sparkles, Activity, Flame, Search, FileText, Check, ChevronDown } from "lucide-react";
+import { ArrowRight, Bot, Target, Zap, Sparkles, Flame, Search, FileText, Check, ChevronDown } from "lucide-react";
 
 const highlightCards = [
   { title: "Mock Interviews", subtitle: "Real-time AI Feedback", value: "99%" },
