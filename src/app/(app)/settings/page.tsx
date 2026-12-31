@@ -8,11 +8,13 @@ import {
   AlertTriangle,
   Briefcase,
   Camera,
+  Check,
   GraduationCap,
   Link as LinkIcon,
   Loader2,
   Phone,
   Save,
+  ShieldCheck,
   UserCircle,
 } from "lucide-react";
 
@@ -33,6 +35,7 @@ export default function SettingsPage() {
   const [resumeText, setResumeText] = useState("");
   const [targetRole, setTargetRole] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
+  const [planTier, setPlanTier] = useState("starter");
 
   // Education State
   const [degree, setDegree] = useState("");
@@ -66,6 +69,7 @@ export default function SettingsPage() {
         setResumeText(profile.resume_text || "");
         setTargetRole(profile.target_role || "");
         setAvatarUrl(profile.avatar_url || "");
+        setPlanTier(profile.plan_tier || "starter");
         setDegree(profile.degree || "");
         setStream(profile.stream || "");
         setYearOfGraduation(profile.year_of_graduation || "");
@@ -410,6 +414,79 @@ export default function SettingsPage() {
                 placeholder="HTTPS://LINKEDIN.COM/IN/USERNAME"
               />
             </div>
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Plan & Billing Section */}
+      <motion.div
+        id="billing"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.25 }}
+        className="border-8 border-black bg-white shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] mb-12 scroll-mt-24"
+      >
+        <div className="bg-[#7B61FF] border-b-8 border-black p-6 flex items-center justify-between gap-4 flex-wrap">
+          <div className="flex items-center gap-4">
+            <div className="border-4 border-black bg-white p-2 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+              <ShieldCheck size={28} className="stroke-[3] text-black" />
+            </div>
+            <h2 className="text-3xl font-black text-white uppercase tracking-tight">
+              PLAN &amp; BILLING
+            </h2>
+          </div>
+          <span className="border-4 border-black bg-[#EAFF00] px-4 py-1 text-sm font-black uppercase text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+            {planTier.toLowerCase() === "pro" ? "PRO — AI INTERVIEWER" : "STARTER — FREE FOREVER"}
+          </span>
+        </div>
+
+        <div className="p-8 grid gap-8 md:grid-cols-2">
+          <div className="border-4 border-black bg-[#FFFBED] p-6 space-y-3">
+            <h3 className="text-xl font-black uppercase text-black">FREE FOREVER CORE SUITE</h3>
+            <ul className="space-y-2 text-sm font-bold uppercase text-black/80">
+              <li className="flex items-center gap-2"><Check size={16} strokeWidth={3} /> Unlimited ATS Diagnostics &amp; Roasts</li>
+              <li className="flex items-center gap-2"><Check size={16} strokeWidth={3} /> Unlimited Resume Tailoring &amp; PDF</li>
+              <li className="flex items-center gap-2"><Check size={16} strokeWidth={3} /> Job Search + Kanban App Tracker</li>
+              <li className="flex items-center gap-2"><Check size={16} strokeWidth={3} /> Unlimited 5-Stage Rubric Mode</li>
+              <li className="flex items-center gap-2"><Check size={16} strokeWidth={3} /> 1 Free Live AI Mock Interview Trial</li>
+            </ul>
+          </div>
+
+          <div className="border-4 border-black bg-[#EAFF00] p-6 flex flex-col justify-between gap-6">
+            <div className="space-y-3">
+              <h3 className="text-xl font-black uppercase text-black">PRO — $29/MO</h3>
+              <ul className="space-y-2 text-sm font-bold uppercase text-black">
+                <li className="flex items-center gap-2"><Check size={16} strokeWidth={3} /> Unlimited Live AI Mock Interviews</li>
+                <li className="flex items-center gap-2"><Check size={16} strokeWidth={3} /> Adaptive AI Follow-Up Questioning</li>
+                <li className="flex items-center gap-2"><Check size={16} strokeWidth={3} /> Deep AI-Graded Post-Mortem Reports</li>
+                <li className="flex items-center gap-2"><Check size={16} strokeWidth={3} /> Priority Fast-Lane AI Routing</li>
+              </ul>
+            </div>
+
+            {planTier.toLowerCase() === "pro" ? (
+              <div className="border-4 border-black bg-[#00E5FF] py-3 text-center text-base font-black uppercase text-black">
+                PRO PLAN ACTIVE
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMessage({
+                      text: "STRIPE CHECKOUT NOT WIRED YET — SET profiles.plan_tier='pro' TO ENABLE.",
+                      type: "info",
+                    });
+                    setTimeout(() => setMessage(null), 4000);
+                  }}
+                  className="w-full border-4 border-black bg-[#FF3366] text-white py-3.5 text-base font-black uppercase shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] hover:bg-black hover:shadow-none hover:translate-x-1 hover:translate-y-1 transition-all"
+                >
+                  UPGRADE TO PRO
+                </button>
+                <p className="text-[11px] font-bold uppercase text-black/70 text-center">
+                  Connect Stripe Checkout &amp; webhook to activate billing automatically.
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </motion.div>

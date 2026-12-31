@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import Webcam from "react-webcam";
 import {
@@ -72,6 +73,10 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
   const [rubricHint, setRubricHint] = useState(
     "Focus on a crisp 60s pitch, relevant experience, and motivation."
   );
+  const [interviewMode, setInterviewMode] = useState<
+    "ai_pro" | "ai_trial" | "deterministic_free" | null
+  >(null);
+  const [upgradeRequired, setUpgradeRequired] = useState(false);
 
   // UX & Telemetry State
   const [micOn, setMicOn] = useState(true);
@@ -393,6 +398,16 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
         if (typeof payload?.total_stages === "number") setTotalStages(payload.total_stages);
         if (payload?.stage_label) setStageLabel(payload.stage_label);
         if (payload?.rubric_hint) setRubricHint(payload.rubric_hint);
+        if (
+          payload?.interview_mode === "ai_pro" ||
+          payload?.interview_mode === "ai_trial" ||
+          payload?.interview_mode === "deterministic_free"
+        ) {
+          setInterviewMode(payload.interview_mode);
+        }
+        if (typeof payload?.upgrade_required === "boolean") {
+          setUpgradeRequired(payload.upgrade_required);
+        }
 
         if (payload?.next_question) {
           setCurrentQuestion(payload.next_question);
@@ -721,9 +736,28 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div className="lg:col-span-7 border-4 border-black bg-white p-4 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-              <span className="bg-[#7B61FF] text-white border-2 border-black px-2 py-0.5 text-xs font-black uppercase">
-                STAGE {stageIndex + 1}/{totalStages}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="bg-[#7B61FF] text-white border-2 border-black px-2 py-0.5 text-xs font-black uppercase">
+                  STAGE {stageIndex + 1}/{totalStages}
+                </span>
+                {interviewMode && (
+                  <span
+                    className={`border-2 border-black px-2 py-0.5 text-[10px] font-black uppercase ${
+                      interviewMode === "ai_pro"
+                        ? "bg-[#00E5FF] text-black"
+                        : interviewMode === "ai_trial"
+                          ? "bg-[#EAFF00] text-black"
+                          : "bg-white text-black"
+                    }`}
+                  >
+                    {interviewMode === "ai_pro"
+                      ? "LIVE AI (PRO)"
+                      : interviewMode === "ai_trial"
+                        ? "FREE AI TRIAL"
+                        : "FREE RUBRIC MODE"}
+                  </span>
+                )}
+              </div>
               <span className="text-xs font-black uppercase text-black">{stageLabel}</span>
             </div>
             <div className="h-3 w-full border-2 border-black bg-[#FFFBED]">
@@ -754,6 +788,22 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
             </div>
           </div>
         </div>
+
+        {/* Non-blocking upgrade banner when Starter free AI trial is used */}
+        {upgradeRequired && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-4 border-black bg-[#EAFF00] p-4 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]">
+            <p className="text-xs md:text-sm font-black uppercase text-black">
+              Free AI trial used — running in free 5-stage rubric mode. Upgrade to Pro for
+              adaptive Live AI interviewing.
+            </p>
+            <Link
+              href="/settings#billing"
+              className="shrink-0 border-4 border-black bg-[#FF3366] text-white px-4 py-2 text-xs font-black uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:bg-black hover:shadow-none hover:translate-x-1 hover:translate-y-1 transition-all text-center"
+            >
+              UPGRADE TO PRO
+            </Link>
+          </div>
+        )}
 
         {/* Question card */}
         <div className="border-8 border-black bg-white p-8 md:p-12 shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] transition-all relative mt-2">

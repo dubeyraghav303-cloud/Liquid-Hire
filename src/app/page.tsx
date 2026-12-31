@@ -21,7 +21,7 @@ const faqs = [
   { q: "HOW REALISTIC IS THE AI INTERVIEW?", a: "Extremely. Our AI dynamically adjusts its questioning based on your resume and your real-time verbal answers, mimicking a tough human recruiter." },
   { q: "IS THE RESUME ROAST REALLY THAT BRUTAL?", a: "Yes. We don't sugarcoat. The AI will point out weak bullet points, buzzword fluff, and exactly why your resume might be getting rejected." },
   { q: "CAN I TAILOR MY RESUME FOR MULTIPLE JOBS?", a: "Absolutely. You can paste any job description and Authin will instantly restructure your resume to highlight the most relevant skills and experiences." },
-  { q: "IS AUTHIN FREE TO USE?", a: "We offer a generous Free tier that includes basic mock interviews and resume roasts. For advanced analytics and unlimited tailoring, you can upgrade to Pro." },
+  { q: "IS AUTHIN FREE TO USE?", a: "Yes! ATS diagnostics, resume roasts, resume tailoring, job search, Kanban application tracking, and 5-stage rubric mock interviews are free forever. Starter also includes 1 free Live AI Mock Interview; Pro unlocks unlimited adaptive Live AI Mock Interviews and deep AI-graded post-mortems." },
 ];
 
 export default function Home() {
@@ -329,7 +329,7 @@ export default function Home() {
                 <p className="mt-2 font-bold text-black/60 uppercase">Dipping your toes in.</p>
                 <div className="mt-8 text-7xl font-black text-black">$0<span className="text-2xl font-bold text-black/50">/mo</span></div>
                 <ul className="mt-10 space-y-4 flex-1">
-                  {["1 AI Mock Interview / week", "Basic Resume Roast", "3 Resume Tailors / month", "Access to Job Board"].map(feature => (
+                  {["Unlimited ATS Diagnostics & Roasts", "Unlimited Resume Tailoring & PDF", "Job Search + Kanban App Tracker", "1 Free Live AI Mock Interview", "Unlimited 5-Stage Rubric Mode"].map(feature => (
                     <li key={feature} className="flex items-center gap-4 text-lg font-bold text-black">
                       <Check className="h-6 w-6 text-[#FF3366] stroke-[4]" /> {feature}
                     </li>
@@ -355,7 +355,7 @@ export default function Home() {
                 <p className="mt-2 font-bold text-black/70 uppercase">For the serious job seeker.</p>
                 <div className="mt-8 text-7xl font-black text-black">$29<span className="text-2xl font-bold text-black/50">/mo</span></div>
                 <ul className="mt-10 space-y-4 flex-1">
-                  {["Unlimited AI Mock Interviews", "Brutal, In-depth Roasts", "Unlimited Resume Tailoring", "Priority Job Matches", "Detailed Analytics & Insights"].map(feature => (
+                  {["Unlimited Live AI Mock Interviews", "Adaptive AI Follow-Up Questioning", "Deep AI-Graded Post-Mortem Reports", "Priority Fast-Lane AI Routing", "Everything in Starter (Free Forever)"].map(feature => (
                     <li key={feature} className="flex items-center gap-4 text-lg font-bold text-black">
                       <Check className="h-6 w-6 text-black stroke-[4]" /> {feature}
                     </li>

@@ -26,7 +26,7 @@ import {
 import { createSupabaseBrowserClient } from "@/utils/supabase/client";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { getPlanLimits } from "@/lib/quotas";
+import { getPlanLimits, hasAiInterviewAccess } from "@/lib/quotas";
 
 const StatCard = ({
   title,
@@ -303,6 +303,7 @@ export default function DashboardPage() {
   const circumference = 2 * Math.PI * 48;
   const progress = (profile.completion / 100) * circumference;
   const planLimits = getPlanLimits(profile.plan_tier);
+  const aiAccess = hasAiInterviewAccess(profile.plan_tier, totalInterviews);
 
   const startProctoredInterview = (role?: string) => {
     const interviewId = crypto.randomUUID();
@@ -392,27 +393,46 @@ export default function DashboardPage() {
           </div>
           <div className="space-y-2 text-xs font-black uppercase text-white">
             <div className="flex justify-between">
-              <span>MOCKS (7D)</span>
-              <span>
-                {weeklyInterviewsUsed} /{" "}
-                {planLimits.interviewsPerWeek === null ? "∞" : planLimits.interviewsPerWeek}
+              <span>CORE SUITE</span>
+              <span className="text-[#EAFF00]">FREE UNLIMITED</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span>AI INTERVIEWER</span>
+              <span className="text-right">
+                {aiAccess.mode === "ai_pro"
+                  ? "UNLIMITED"
+                  : aiAccess.mode === "ai_trial"
+                    ? `${aiAccess.trialRemaining} FREE TRIAL LEFT`
+                    : "TRIAL USED"}
               </span>
             </div>
-            <div className="flex justify-between">
+            <div className="flex justify-between text-white/80">
+              <span>MOCKS (7D)</span>
+              <span>{weeklyInterviewsUsed} TAKEN</span>
+            </div>
+            <div className="flex justify-between text-white/80">
               <span>TAILORS (30D)</span>
-              <span>
-                {monthlyTailorsUsed} /{" "}
-                {planLimits.tailorsPerMonth === null ? "∞" : planLimits.tailorsPerMonth}
-              </span>
+              <span>{monthlyTailorsUsed} DONE</span>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => router.push("/applications")}
-            className="w-full flex items-center justify-center gap-2 border-4 border-black bg-white py-2.5 text-xs font-black uppercase text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:bg-[#EAFF00] hover:shadow-none hover:translate-x-1 hover:translate-y-1 transition-all"
-          >
-            <Kanban size={16} strokeWidth={3} /> TRACKER: {activeAppsCount} ACTIVE
-          </button>
+          <div className="space-y-2">
+            {aiAccess.mode === "deterministic_free" && (
+              <button
+                type="button"
+                onClick={() => router.push("/settings#billing")}
+                className="w-full flex items-center justify-center gap-2 border-4 border-black bg-[#FF3366] py-2 text-xs font-black uppercase text-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:bg-black hover:shadow-none hover:translate-x-1 hover:translate-y-1 transition-all"
+              >
+                UNLOCK PRO AI INTERVIEWER
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => router.push("/applications")}
+              className="w-full flex items-center justify-center gap-2 border-4 border-black bg-white py-2.5 text-xs font-black uppercase text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:bg-[#EAFF00] hover:shadow-none hover:translate-x-1 hover:translate-y-1 transition-all"
+            >
+              <Kanban size={16} strokeWidth={3} /> TRACKER: {activeAppsCount} ACTIVE
+            </button>
+          </div>
         </motion.div>
       </div>
 
