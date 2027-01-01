@@ -1,6 +1,21 @@
 -- Authin / Liquid-Hire Security Hardening Migration (001)
--- Run in Supabase SQL Editor to lock down billing privilege escalation,
--- drop conflicting legacy policies, and enforce HTTP(S) job URLs.
+-- Self-contained and idempotent: safe to run even if add_track_b_product_tables.sql
+-- has not been executed yet.
+-- Run in Supabase SQL Editor.
+
+-- 0. Ensure required Track B columns exist before grants, triggers, and constraints
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS plan_tier text DEFAULT 'starter';
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS updated_at timestamptz DEFAULT now();
+
+ALTER TABLE public.interviews ADD COLUMN IF NOT EXISTS metrics_json jsonb DEFAULT '{}'::jsonb;
+
+ALTER TABLE public.applications ADD COLUMN IF NOT EXISTS job_title text;
+ALTER TABLE public.applications ADD COLUMN IF NOT EXISTS company text;
+ALTER TABLE public.applications ADD COLUMN IF NOT EXISTS location text;
+ALTER TABLE public.applications ADD COLUMN IF NOT EXISTS job_url text;
+ALTER TABLE public.applications ADD COLUMN IF NOT EXISTS ats_score integer;
+ALTER TABLE public.applications ADD COLUMN IF NOT EXISTS notes text;
+ALTER TABLE public.applications ADD COLUMN IF NOT EXISTS updated_at timestamptz DEFAULT now();
 
 -- 1. Drop conflicting legacy policy names from fix_profiles_rls_v2.sql / fix_interviews_rls.sql
 DROP POLICY IF EXISTS "Enable select for users based on user_id" ON public.profiles;
