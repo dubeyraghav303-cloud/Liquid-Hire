@@ -17,10 +17,31 @@ ALTER TABLE public.applications ADD COLUMN IF NOT EXISTS ats_score integer;
 ALTER TABLE public.applications ADD COLUMN IF NOT EXISTS notes text;
 ALTER TABLE public.applications ADD COLUMN IF NOT EXISTS updated_at timestamptz DEFAULT now();
 
--- 1. Drop conflicting legacy policy names from fix_profiles_rls_v2.sql / fix_interviews_rls.sql
+-- 1. Drop conflicting legacy policy names and ensure canonical RLS policies exist
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+
 DROP POLICY IF EXISTS "Enable select for users based on user_id" ON public.profiles;
 DROP POLICY IF EXISTS "Enable insert for users based on user_id" ON public.profiles;
 DROP POLICY IF EXISTS "Enable update for users based on user_id" ON public.profiles;
+
+DROP POLICY IF EXISTS "Users can view own profile" ON public.profiles;
+CREATE POLICY "Users can view own profile"
+  ON public.profiles FOR SELECT
+  TO authenticated
+  USING (auth.uid() = id);
+
+DROP POLICY IF EXISTS "Users can insert own profile" ON public.profiles;
+CREATE POLICY "Users can insert own profile"
+  ON public.profiles FOR INSERT
+  TO authenticated
+  WITH CHECK (auth.uid() = id);
+
+DROP POLICY IF EXISTS "Users can update own profile" ON public.profiles;
+CREATE POLICY "Users can update own profile"
+  ON public.profiles FOR UPDATE
+  TO authenticated
+  USING (auth.uid() = id)
+  WITH CHECK (auth.uid() = id);
 
 -- 2. Prevent authenticated users from modifying plan_tier or deleting/truncating profiles
 CREATE OR REPLACE FUNCTION public.protect_profile_plan_tier()
