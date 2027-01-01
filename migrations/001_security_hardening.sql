@@ -47,21 +47,8 @@ CREATE TRIGGER trg_protect_profile_plan_tier
   FOR EACH ROW
   EXECUTE FUNCTION public.protect_profile_plan_tier();
 
-REVOKE UPDATE, DELETE, TRUNCATE ON public.profiles FROM authenticated;
-GRANT UPDATE (
-  full_name,
-  date_of_birth,
-  phone_number,
-  target_role,
-  avatar_url,
-  degree,
-  stream,
-  year_of_graduation,
-  college,
-  linkedin_profile,
-  resume_text,
-  updated_at
-) ON public.profiles TO authenticated;
+REVOKE DELETE, TRUNCATE ON public.profiles FROM authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.profiles TO authenticated;
 
 -- 3. Enforce WITH CHECK on interviews UPDATE policy so user_id cannot be reassigned
 DROP POLICY IF EXISTS "Users can update own interviews" ON public.interviews;

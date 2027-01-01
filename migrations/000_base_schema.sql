@@ -40,13 +40,8 @@ create policy "Users can update own profile"
   using (auth.uid() = id)
   with check (auth.uid() = id);
 
-grant select, insert on public.profiles to authenticated;
-revoke update, delete, truncate on public.profiles from authenticated;
-grant update (
-  full_name, date_of_birth, phone_number, target_role, avatar_url,
-  degree, stream, year_of_graduation, college, linkedin_profile,
-  resume_text, context_json, experience_json, updated_at
-) on public.profiles to authenticated;
+revoke delete, truncate on public.profiles from authenticated;
+grant select, insert, update on public.profiles to authenticated;
 
 create or replace function public.protect_profile_plan_tier()
 returns trigger language plpgsql security definer set search_path = public as $$
