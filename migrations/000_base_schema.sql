@@ -40,7 +40,32 @@ create policy "Users can update own profile"
   using (auth.uid() = id)
   with check (auth.uid() = id);
 
-grant select, insert, update on public.profiles to authenticated;
+grant select, insert on public.profiles to authenticated;
+revoke update, delete, truncate on public.profiles from authenticated;
+grant update (
+  full_name, date_of_birth, phone_number, target_role, avatar_url,
+  degree, stream, year_of_graduation, college, linkedin_profile,
+  resume_text, context_json, experience_json, updated_at
+) on public.profiles to authenticated;
+
+create or replace function public.protect_profile_plan_tier()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+    if tg_op = 'INSERT' then
+      new.plan_tier := 'starter';
+    elsif new.plan_tier is distinct from old.plan_tier then
+      raise exception 'plan_tier cannot be modified by client';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_protect_profile_plan_tier on public.profiles;
+create trigger trg_protect_profile_plan_tier
+  before insert or update on public.profiles
+  for each row execute function public.protect_profile_plan_tier();
 
 -- 2. Interviews
 create table if not exists public.interviews (

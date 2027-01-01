@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/utils/supabase/client";
-import { useRouter } from "next/navigation";
+import { isSafeAvatarUrl } from "@/lib/url";
 import { LogOut } from "lucide-react";
 
 export default function UserHeader() {
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const router = useRouter();
+  const pathname = usePathname();
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const [showDropdown, setShowDropdown] = useState(false);
   const [profile, setProfile] = useState<{
     full_name: string;
@@ -20,11 +24,12 @@ export default function UserHeader() {
   });
 
   useEffect(() => {
+    let active = true;
     const fetchProfile = async () => {
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user || !active) return;
 
       const { data } = await supabase
         .from("profiles")
@@ -32,17 +37,39 @@ export default function UserHeader() {
         .eq("id", user.id)
         .maybeSingle();
 
-      if (data) {
+      if (data && active) {
+        const safeAvatar = isSafeAvatarUrl(data.avatar_url) ? data.avatar_url : "";
         setProfile({
           full_name: data.full_name || "User",
           target_role: data.target_role || "Candidate",
-          avatar_url: data.avatar_url || "",
+          avatar_url: safeAvatar,
         });
       }
     };
 
     void fetchProfile();
-  }, [supabase]);
+    return () => {
+      active = false;
+    };
+  }, [supabase, pathname]);
+
+  useEffect(() => {
+    if (!showDropdown) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setShowDropdown(false);
+      }
+    };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowDropdown(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [showDropdown]);
 
   const initials = profile.full_name
     ? profile.full_name
@@ -54,33 +81,36 @@ export default function UserHeader() {
     : "AU";
 
   const handleLogout = async () => {
+    setShowDropdown(false);
     await supabase.auth.signOut();
     router.push("/login");
   };
 
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between border-b border-black/10 bg-[#f0f0f0]/80 backdrop-blur-md px-4 sm:px-6 lg:px-8 py-3.5">
-      <div className="flex items-center gap-3">
+      <Link href="/dashboard" className="flex items-center gap-3 group">
         <img
           src="/logo.png"
           alt="Authin Logo"
           className="h-8 w-8 rounded-full border border-black/15 bg-white object-contain lg:hidden"
         />
         <div className="flex items-baseline gap-2.5">
-          <span className="text-lg font-bold tracking-[-0.04em] uppercase text-black">
+          <span className="text-lg font-bold tracking-[-0.04em] uppercase text-black group-hover:opacity-75 transition-opacity">
             Authin
           </span>
           <span className="hidden sm:inline font-hand text-lg text-black/60 leading-none">
             Workspace
           </span>
         </div>
-      </div>
+      </Link>
 
       <div className="flex items-center gap-3">
-        <div className="relative">
+        <div className="relative" ref={dropdownRef}>
           <button
             type="button"
-            onClick={() => setShowDropdown(!showDropdown)}
+            aria-haspopup="menu"
+            aria-expanded={showDropdown}
+            onClick={() => setShowDropdown((prev) => !prev)}
             className="flex items-center gap-2.5 rounded-full border border-black/15 bg-white pl-1.5 pr-3.5 py-1 shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:border-black/30 transition-colors cursor-pointer"
           >
             <div className="h-8 w-8 overflow-hidden rounded-full bg-[#c4f041]">
@@ -94,18 +124,22 @@ export default function UserHeader() {
             </div>
             <div className="hidden leading-tight md:block text-left">
               <p className="text-xs font-semibold text-black">{profile.full_name}</p>
-              <p className="text-[10px] font-mono text-black/55 truncate max-w-[140px]">
+              <p className="text-[10px] font-mono text-black/60 truncate max-w-[140px]">
                 {profile.target_role}
               </p>
             </div>
           </button>
 
           {showDropdown && (
-            <div className="absolute right-0 top-full mt-2.5 w-56 rounded-[20px] border border-black/10 bg-white p-4 shadow-[0_12px_40px_rgba(0,0,0,0.08)] z-50">
+            <div
+              role="menu"
+              className="absolute right-0 top-full mt-2.5 w-56 rounded-[20px] border border-black/10 bg-white p-4 shadow-[0_12px_40px_rgba(0,0,0,0.08)] z-50"
+            >
               <p className="text-sm font-semibold text-black truncate">{profile.full_name}</p>
-              <p className="text-xs font-mono text-black/55 mb-4 truncate">{profile.target_role}</p>
+              <p className="text-xs font-mono text-black/60 mb-4 truncate">{profile.target_role}</p>
               <button
                 type="button"
+                role="menuitem"
                 onClick={() => {
                   setShowDropdown(false);
                   router.push("/settings");

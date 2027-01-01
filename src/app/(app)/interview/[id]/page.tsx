@@ -85,6 +85,9 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
   const [manualRole, setManualRole] = useState(prefillRole);
   const [userTranscript, setUserTranscript] = useState("");
   const [typedAnswer, setTypedAnswer] = useState("");
+  const [showTypeBox, setShowTypeBox] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [speechSupported, setSpeechSupported] = useState(true);
   const [silenceCountdown, setSilenceCountdown] = useState<number | null>(null);
   const [currentVolume, setCurrentVolume] = useState(0);
@@ -102,6 +105,8 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
   const jobRoleRef = useRef(jobRole);
   const historyRef = useRef(history);
   const resumeTextRef = useRef(resumeText);
+  const userTranscriptRef = useRef(userTranscript);
+  const isSubmittingRef = useRef(false);
   const lastProctorMsgRef = useRef("");
   const proctorWarningsRef = useRef(0);
   const tabSwitchesRef = useRef(0);
@@ -125,6 +130,18 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
   useEffect(() => {
     resumeTextRef.current = resumeText;
   }, [resumeText]);
+  useEffect(() => {
+    userTranscriptRef.current = userTranscript;
+  }, [userTranscript]);
+  useEffect(() => {
+    if (showRoleModal || !jobRole || isEnding) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [showRoleModal, jobRole, isEnding]);
   useEffect(() => {
     proctorWarningsRef.current = proctorWarnings;
     setLiveMetrics(
@@ -425,52 +442,56 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
   const handleUserAnswer = useCallback(
     async (answer: string) => {
       const cleaned = answer.trim();
-      if (!cleaned) return;
+      if (!cleaned || isSubmittingRef.current) return;
+      isSubmittingRef.current = true;
       stopListening();
 
-      const durationSec = Math.max(1, Math.round((Date.now() - answerStartTimeRef.current) / 1000));
-      answerLogsRef.current = [...answerLogsRef.current, { text: cleaned, durationSec }];
-      setLiveMetrics(
-        computeSpeechMetrics(
-          answerLogsRef.current,
-          proctorWarningsRef.current,
-          tabSwitchesRef.current,
-          stageLabelRef.current
-        )
-      );
+      try {
+        const durationSec = Math.max(1, Math.round((Date.now() - answerStartTimeRef.current) / 1000));
+        answerLogsRef.current = [...answerLogsRef.current, { text: cleaned, durationSec }];
+        setLiveMetrics(
+          computeSpeechMetrics(
+            answerLogsRef.current,
+            proctorWarningsRef.current,
+            tabSwitchesRef.current,
+            stageLabelRef.current
+          )
+        );
 
-      setUserTranscript("");
-      setTypedAnswer("");
-      setSilenceCountdown(null);
+        setUserTranscript("");
+        userTranscriptRef.current = "";
+        setTypedAnswer("");
+        setSilenceCountdown(null);
 
-      const priorHistory = historyRef.current;
-      setHistory((prev) => [...prev, { role: "user", content: cleaned }]);
+        const priorHistory = historyRef.current;
+        setHistory((prev) => [...prev, { role: "user", content: cleaned }]);
 
-      setCurrentQuestion("Thinking...");
-      await startInterview(resumeTextRef.current, jobRoleRef.current, priorHistory, cleaned);
+        setCurrentQuestion("Thinking...");
+        await startInterview(resumeTextRef.current, jobRoleRef.current, priorHistory, cleaned);
+      } finally {
+        isSubmittingRef.current = false;
+      }
     },
     [startInterview, stopListening]
   );
 
-  const resetSilenceTimer = useCallback(
-    (text: string) => {
-      if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
-      setSilenceCountdown(2);
+  const resetSilenceTimer = useCallback(() => {
+    if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+    setSilenceCountdown(4);
 
-      silenceTimerRef.current = setTimeout(() => {
-        void handleUserAnswer(text);
-      }, 2000);
-    },
-    [handleUserAnswer]
-  );
+    silenceTimerRef.current = setTimeout(() => {
+      const latest = userTranscriptRef.current;
+      if (latest.trim()) {
+        void handleUserAnswer(latest);
+      }
+    }, 3500);
+  }, [handleUserAnswer]);
 
   useEffect(() => {
-    if (isListening && userTranscript) {
-      if (currentVolume > 15 || !silenceTimerRef.current) {
-        resetSilenceTimer(userTranscript);
-      }
+    if (isListening && userTranscript.trim()) {
+      resetSilenceTimer();
     }
-  }, [currentVolume, isListening, userTranscript, resetSilenceTimer]);
+  }, [isListening, userTranscript, resetSilenceTimer]);
 
   useEffect(() => {
     if (isAiSpeaking || !micOn || !jobRole) {
@@ -561,10 +582,13 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
     await startInterview(resumeText, role, [], "START_INTERVIEW");
   };
 
-  const saveTranscript = useCallback(async () => {
-    if (!userId) return;
+  const saveTranscript = useCallback(async (): Promise<boolean> => {
+    if (!userId) return false;
 
     const finalHistory = historyRef.current;
+    const hasUserAnswer = finalHistory.some((m) => m.role === "user");
+    if (!hasUserAnswer) return false;
+
     const finalMetrics = computeSpeechMetrics(
       answerLogsRef.current,
       proctorWarningsRef.current,
@@ -613,16 +637,21 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
 
       const { error } = await supabase
         .from("interviews")
-        .insert({ ...basePayload, metrics_json: finalMetrics });
+        .upsert({ ...basePayload, metrics_json: finalMetrics }, { onConflict: "id" });
 
       if (error) {
-        const { error: fallbackErr } = await supabase.from("interviews").insert(basePayload);
+        const { error: fallbackErr } = await supabase
+          .from("interviews")
+          .upsert(basePayload, { onConflict: "id" });
         if (fallbackErr) {
-          console.error("Supabase Insert Error:", fallbackErr);
+          console.error("Supabase Save Error:", fallbackErr);
+          return false;
         }
       }
+      return true;
     } catch (dbError) {
       console.error("Unexpected DB saving error:", dbError);
+      return false;
     }
   }, [getAuthHeaders, interviewId, supabase, userId]);
 
@@ -649,10 +678,12 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
       void (async () => {
         setIsEnding(true);
         stopListening();
-        if (historyRef.current.length > 0) {
-          await saveTranscript();
+        const saved = await saveTranscript();
+        if (saved) {
+          router.push(`/report/${interviewId}`);
+        } else {
+          router.push("/dashboard");
         }
-        router.push("/dashboard");
       })();
     }
   }, [timeLeft, showRoleModal, jobRole, isEnding, saveTranscript, router, stopListening]);
@@ -732,12 +763,20 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
                 value={manualRole}
                 onChange={(e) => setManualRole(e.target.value)}
               />
-              <button
-                type="submit"
-                className="w-full rounded-full bg-black py-3.5 text-sm font-semibold text-white hover:bg-[#1e1e1e] active:scale-[0.98] transition-all cursor-pointer"
-              >
-                Begin interview
-              </button>
+              <div className="flex items-center gap-2.5">
+                <Link
+                  href="/dashboard"
+                  className="flex-1 rounded-full border border-black/20 bg-white py-3.5 text-center text-sm font-semibold text-black hover:bg-[#f7f7f5] transition-colors"
+                >
+                  Cancel
+                </Link>
+                <button
+                  type="submit"
+                  className="flex-1 rounded-full bg-black py-3.5 text-sm font-semibold text-white hover:bg-[#1e1e1e] active:scale-[0.98] transition-all cursor-pointer"
+                >
+                  Begin interview
+                </button>
+              </div>
             </motion.form>
           </motion.div>
         )}
@@ -880,8 +919,8 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
             />
 
             <div className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full bg-white/90 backdrop-blur-sm px-3 py-1 text-[10px] font-mono uppercase text-black">
-              <span className="h-2 w-2 rounded-full bg-[#fa8e66] animate-pulse" />
-              Recording
+              <span className="h-2 w-2 rounded-full bg-[#c4f041] ring-1 ring-black/20" />
+              Local camera
             </div>
 
             {userTranscript && (
@@ -973,8 +1012,14 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
           </div>
         </div>
 
-        {/* Typed Fallback */}
-        {!speechSupported && !showRoleModal && (
+        {saveError && (
+          <div className="rounded-[16px] bg-[#fa8e66] px-4 py-3 text-xs font-semibold text-black">
+            {saveError}
+          </div>
+        )}
+
+        {/* Typed Answer Fallback (always toggleable or automatic when speech unavailable) */}
+        {(!speechSupported || showTypeBox) && !showRoleModal && (
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -987,7 +1032,11 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
               value={typedAnswer}
               onChange={(e) => setTypedAnswer(e.target.value)}
               disabled={isAiSpeaking || isEnding}
-              placeholder="Speech recognition unavailable — type your answer..."
+              placeholder={
+                speechSupported
+                  ? "Type your answer instead of speaking..."
+                  : "Speech recognition unavailable — type your answer..."
+              }
               className="flex-1 rounded-full border border-black/15 bg-[#f7f7f5] px-5 py-3 text-sm font-medium text-black outline-none focus:border-black focus:bg-white"
             />
             <button
@@ -1044,29 +1093,72 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
             Done speaking
           </button>
 
-          <button
-            type="button"
-            onClick={async () => {
-              if (isEnding) return;
-              setIsEnding(true);
-              stopListening();
-              try {
-                await saveTranscript();
-              } catch (e) {
-                console.error("Manual save failed:", e);
-              }
-              router.push("/dashboard");
-            }}
-            disabled={isEnding}
-            title="End Interview"
-            className="flex h-12 w-12 items-center justify-center rounded-full bg-black text-white hover:bg-[#fa8e66] hover:text-black transition-colors disabled:opacity-50 cursor-pointer"
-          >
-            {isEnding ? (
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-            ) : (
-              <PhoneOff size={18} />
-            )}
-          </button>
+          {speechSupported && (
+            <button
+              type="button"
+              onClick={() => setShowTypeBox((prev) => !prev)}
+              className={`h-12 rounded-full border px-4 text-xs font-semibold transition-colors cursor-pointer ${
+                showTypeBox
+                  ? "border-black bg-black text-white"
+                  : "border-black/15 bg-[#f7f7f5] text-black hover:bg-black hover:text-white"
+              }`}
+            >
+              {showTypeBox ? "Hide text" : "Type answer"}
+            </button>
+          )}
+
+          {confirmEnd ? (
+            <div className="inline-flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmEnd(false)}
+                className="h-12 rounded-full border border-black/20 bg-white px-4 text-xs font-semibold text-black cursor-pointer"
+              >
+                Keep going
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (isEnding) return;
+                  setSaveError(null);
+                  setIsEnding(true);
+                  stopListening();
+                  const hasUserAnswer = historyRef.current.some((m) => m.role === "user");
+                  if (!hasUserAnswer) {
+                    router.push("/dashboard");
+                    return;
+                  }
+                  const saved = await saveTranscript();
+                  if (saved) {
+                    router.push(`/report/${interviewId}`);
+                  } else {
+                    setIsEnding(false);
+                    setConfirmEnd(false);
+                    setSaveError("Could not save your interview report. Please try ending again.");
+                  }
+                }}
+                disabled={isEnding}
+                className="h-12 rounded-full bg-[#fa8e66] px-5 text-xs font-semibold text-black hover:bg-black hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                {isEnding ? "Saving report..." : "Confirm end"}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmEnd(true)}
+              disabled={isEnding}
+              title="End Interview"
+              aria-label="End interview"
+              className="flex h-12 w-12 items-center justify-center rounded-full bg-black text-white hover:bg-[#fa8e66] hover:text-black transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              {isEnding ? (
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              ) : (
+                <PhoneOff size={18} />
+              )}
+            </button>
+          )}
         </div>
       </div>
     </div>

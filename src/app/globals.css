@@ -46,6 +46,11 @@ a {
   color: inherit;
 }
 
+:focus-visible {
+  outline: 2px solid #000000;
+  outline-offset: 2px;
+}
+
 ::selection {
   background: var(--lime);
   color: #000000;

@@ -4,14 +4,14 @@ import { updateSession } from '@/utils/supabase/middleware'
 export async function middleware(request: NextRequest) {
     const path = request.nextUrl.pathname;
 
-    // Skip middleware for public routes to prevent timeouts
+    // Skip middleware for static/public endpoints that never read session cookies.
+    // Note: /roast and /api/roast intentionally go through updateSession so
+    // authenticated users' sessions stay fresh while anonymous users pass through.
     if (
         path === '/' ||
         path.startsWith('/login') ||
         path.startsWith('/signup') ||
         path.startsWith('/auth') ||
-        path.startsWith('/roast') ||
-        path.startsWith('/api/roast') ||
         path.startsWith('/privacy') ||
         path.startsWith('/terms') ||
         path === '/robots.txt' ||

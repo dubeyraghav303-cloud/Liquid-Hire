@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ExternalLink, Play, Plus, Save, Trash2, X } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/utils/supabase/client";
+import { toSafeHttpUrl } from "@/lib/url";
 import BauhausLoader from "@/components/motion/BauhausLoader";
 
 type AppStatus =
@@ -56,6 +57,17 @@ export default function ApplicationsPage() {
 
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!showAddModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowAddModal(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showAddModal]);
 
   const fetchApplications = async (uid: string) => {
     const { data, error } = await supabase
@@ -66,7 +78,7 @@ export default function ApplicationsPage() {
 
     if (error) {
       console.error("Failed to fetch applications:", error);
-      setErrorMsg("Could not load applications. Ensure the Track B SQL migration is applied.");
+      setErrorMsg("Could not load your applications right now. Please refresh and try again.");
       return;
     }
     setApplications((data as ApplicationRow[]) || []);
@@ -91,8 +103,16 @@ export default function ApplicationsPage() {
 
   const handleAddApplication = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!userId || !newTitle.trim()) return;
+    if (!userId || !newTitle.trim() || submitting) return;
+    setSubmitting(true);
     setErrorMsg(null);
+
+    const safeUrl = toSafeHttpUrl(newUrl);
+    if (newUrl.trim() && !safeUrl) {
+      setErrorMsg("Job URL must start with http:// or https://");
+      setSubmitting(false);
+      return;
+    }
 
     const { data, error } = await supabase
       .from("applications")
@@ -102,15 +122,17 @@ export default function ApplicationsPage() {
         job_title: newTitle.trim(),
         company: newCompany.trim() || "Unknown Company",
         location: newLocation.trim() || "Remote",
-        job_url: newUrl.trim() || null,
+        job_url: safeUrl,
         status: newStatus,
         notes: newNotes.trim() || null,
       })
       .select()
       .single();
 
+    setSubmitting(false);
+
     if (error) {
-      setErrorMsg(`Failed to add application: ${error.message}`);
+      setErrorMsg("Failed to add application. Please try again.");
       return;
     }
 
@@ -130,18 +152,21 @@ export default function ApplicationsPage() {
     setApplications((prev) =>
       prev.map((a) => (a.id === appId ? { ...a, status: nextStatus } : a))
     );
+    if (!userId) return;
     const { error } = await supabase
       .from("applications")
       .update({ status: nextStatus, updated_at: new Date().toISOString() })
-      .eq("id", appId);
+      .eq("id", appId)
+      .eq("user_id", userId);
 
     if (error) {
-      setErrorMsg(`Status update failed: ${error.message}`);
-      if (userId) void fetchApplications(userId);
+      setErrorMsg("Could not update application stage. Please try again.");
+      void fetchApplications(userId);
     }
   };
 
   const handleSaveNote = async (appId: string) => {
+    if (!userId) return;
     setApplications((prev) =>
       prev.map((a) => (a.id === appId ? { ...a, notes: noteDraft } : a))
     );
@@ -150,19 +175,27 @@ export default function ApplicationsPage() {
     const { error } = await supabase
       .from("applications")
       .update({ notes: noteDraft, updated_at: new Date().toISOString() })
-      .eq("id", appId);
+      .eq("id", appId)
+      .eq("user_id", userId);
 
     if (error) {
-      setErrorMsg(`Note update failed: ${error.message}`);
+      setErrorMsg("Could not save note. Please try again.");
+      void fetchApplications(userId);
     }
   };
 
   const handleDelete = async (appId: string) => {
+    if (!userId) return;
+    setConfirmDeleteId(null);
     setApplications((prev) => prev.filter((a) => a.id !== appId));
-    const { error } = await supabase.from("applications").delete().eq("id", appId);
+    const { error } = await supabase
+      .from("applications")
+      .delete()
+      .eq("id", appId)
+      .eq("user_id", userId);
     if (error) {
-      setErrorMsg(`Delete failed: ${error.message}`);
-      if (userId) void fetchApplications(userId);
+      setErrorMsg("Could not delete application. Please try again.");
+      void fetchApplications(userId);
     }
   };
 
@@ -330,25 +363,37 @@ export default function ApplicationsPage() {
                           >
                             <Play size={10} /> Mock
                           </button>
-                          {app.job_url && (
+                          {toSafeHttpUrl(app.job_url) && (
                             <a
-                              href={app.job_url}
+                              href={toSafeHttpUrl(app.job_url) as string}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener noreferrer"
                               title="Open Job Link"
-                              className="flex h-6 w-6 items-center justify-center rounded-full border border-black/15 text-black/70 hover:bg-black hover:text-white transition-colors"
+                              aria-label="Open job link"
+                              className="flex h-8 w-8 items-center justify-center rounded-full border border-black/15 text-black/70 hover:bg-black hover:text-white transition-colors"
                             >
-                              <ExternalLink size={11} />
+                              <ExternalLink size={12} />
                             </a>
                           )}
-                          <button
-                            type="button"
-                            onClick={() => void handleDelete(app.id)}
-                            title="Delete Application"
-                            className="flex h-6 w-6 items-center justify-center rounded-full border border-black/15 text-black/70 hover:bg-[#fa8e66] hover:border-transparent transition-colors cursor-pointer"
-                          >
-                            <Trash2 size={11} />
-                          </button>
+                          {confirmDeleteId === app.id ? (
+                            <button
+                              type="button"
+                              onClick={() => void handleDelete(app.id)}
+                              className="rounded-full bg-[#fa8e66] px-2.5 h-8 text-[10px] font-semibold text-black hover:bg-black hover:text-white transition-colors cursor-pointer"
+                            >
+                              Confirm
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(app.id)}
+                              title="Delete Application"
+                              aria-label="Delete application"
+                              className="flex h-8 w-8 items-center justify-center rounded-full border border-black/15 text-black/70 hover:bg-[#fa8e66] hover:border-transparent transition-colors cursor-pointer"
+                            >
+                              <Trash2 size={12} />
+                            </button>
+                          )}
                         </div>
                       </motion.div>
                     );
@@ -369,9 +414,15 @@ export default function ApplicationsPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowAddModal(false);
+            }}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 backdrop-blur-sm p-4"
           >
             <motion.form
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="new-app-title"
               initial={{ opacity: 0, scale: 0.94, y: 18 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 12 }}
@@ -382,12 +433,13 @@ export default function ApplicationsPage() {
             <div className="flex items-center justify-between pb-3 border-b border-black/10">
               <div>
                 <p className="font-hand text-xl text-black/60 leading-none">Add role</p>
-                <h2 className="text-2xl font-semibold tracking-[-0.02em] text-black">
+                <h2 id="new-app-title" className="text-2xl font-semibold tracking-[-0.02em] text-black">
                   New application
                 </h2>
               </div>
               <button
                 type="button"
+                aria-label="Close modal"
                 onClick={() => setShowAddModal(false)}
                 className="flex h-9 w-9 items-center justify-center rounded-full border border-black/15 hover:bg-black hover:text-white transition-colors cursor-pointer"
               >
@@ -466,9 +518,10 @@ export default function ApplicationsPage() {
 
             <button
               type="submit"
-              className="w-full rounded-full bg-black py-3.5 text-sm font-semibold text-white hover:bg-[#1e1e1e] active:scale-[0.98] transition-all cursor-pointer"
+              disabled={submitting}
+              className="w-full rounded-full bg-black py-3.5 text-sm font-semibold text-white hover:bg-[#1e1e1e] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
             >
-              Save application
+              {submitting ? "Saving..." : "Save application"}
             </button>
           </motion.form>
         </motion.div>

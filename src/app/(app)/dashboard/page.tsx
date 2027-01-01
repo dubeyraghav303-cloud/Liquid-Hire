@@ -23,11 +23,13 @@ import {
   Wand2,
 } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/utils/supabase/client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { getPlanLimits, hasAiInterviewAccess } from "@/lib/quotas";
 import LoopsiiButton from "@/components/LoopsiiButton";
 import AnimatedNumber from "@/components/motion/AnimatedNumber";
+import BauhausLoader from "@/components/motion/BauhausLoader";
 
 const InterviewItem = ({
   id,
@@ -40,8 +42,6 @@ const InterviewItem = ({
   role: string;
   score?: number;
 }) => {
-  const router = useRouter();
-
   const getScoreStyle = (s: number) => {
     if (s >= 70) return "bg-[#c4f041] text-black";
     if (s >= 40) return "bg-[#f3bd77] text-black";
@@ -49,16 +49,15 @@ const InterviewItem = ({
   };
 
   return (
-    <motion.div
-      whileHover={{ x: 2 }}
-      onClick={() => router.push(`/report/${id}`)}
-      className="flex cursor-pointer items-center justify-between py-3.5 border-b border-black/10 last:border-b-0 hover:bg-[#f7f7f5] px-2 -mx-2 rounded-xl transition-colors"
+    <Link
+      href={`/report/${id}`}
+      className="group flex items-center justify-between py-3.5 border-b border-black/10 last:border-b-0 hover:bg-[#f7f7f5] px-2 -mx-2 rounded-xl transition-all hover:translate-x-0.5"
     >
       <div className="min-w-0">
         <p className="text-sm font-semibold text-black truncate">
           {role || "General Interview"}
         </p>
-        <p className="text-[11px] font-mono text-black/50 mt-0.5">
+        <p className="text-[11px] font-mono text-black/55 mt-0.5">
           {new Date(date).toLocaleDateString(undefined, {
             month: "short",
             day: "numeric",
@@ -76,11 +75,11 @@ const InterviewItem = ({
             {score}/100
           </span>
         )}
-        <span className="flex h-7 w-7 items-center justify-center rounded-full border border-black/15 text-black/70">
+        <span className="flex h-7 w-7 items-center justify-center rounded-full border border-black/15 text-black/70 group-hover:bg-black group-hover:text-white group-hover:border-black transition-colors">
           <ArrowUpRight size={13} />
         </span>
       </div>
-    </motion.div>
+    </Link>
   );
 };
 
@@ -131,6 +130,7 @@ export default function DashboardPage() {
   const [latestWeakPoints, setLatestWeakPoints] = useState<string[]>([]);
   const [weakestRole, setWeakestRole] = useState<string | null>(null);
   const [weakestScore, setWeakestScore] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const COLORS = ["#c4f041", "#fa8e66", "#9ec3d5", "#aac2aa", "#f3bd77", "#c2afff"];
 
@@ -259,6 +259,8 @@ export default function DashboardPage() {
         }
       } catch {
         // ignore
+      } finally {
+        setLoading(false);
       }
     };
     void fetchData();
@@ -277,6 +279,16 @@ export default function DashboardPage() {
 
   const drillRole = weakestRole || profile.target_role || "Software Engineer";
   const visibleInterviews = showAllInterviews ? interviews : interviews.slice(0, 6);
+
+  if (loading) {
+    return (
+      <div className="flex h-[55vh] items-center justify-center">
+        <div className="rounded-[28px] bg-white px-10 py-8 shadow-[0_4px_35px_rgba(0,0,0,0.05)] border border-black/5">
+          <BauhausLoader label="Loading dashboard..." />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto space-y-8">
@@ -320,17 +332,15 @@ export default function DashboardPage() {
           </div>
         </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, delay: 0.05 }}
-          className="rounded-[28px] bg-white p-7 flex flex-col justify-between min-h-[200px] shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5"
+        <Link
+          href="/settings"
+          className="group rounded-[28px] bg-white p-7 flex flex-col justify-between min-h-[200px] shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5 hover:-translate-y-0.5 hover:shadow-[0_12px_40px_rgba(0,0,0,0.07)] transition-all"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono uppercase tracking-[0.06em] text-black/55">
+            <span className="text-xs font-mono uppercase tracking-[0.06em] text-black/60">
               Profile completion
             </span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f7f7f5] text-black">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f7f7f5] text-black group-hover:bg-[#c4f041] transition-colors">
               <Sparkles size={17} strokeWidth={2} />
             </span>
           </div>
@@ -339,7 +349,7 @@ export default function DashboardPage() {
               <p className="text-5xl font-semibold tracking-[-0.04em] text-black leading-none">
                 <AnimatedNumber value={profile.completion} suffix="%" />
               </p>
-              <p className="mt-2 text-xs font-medium text-black/55">
+              <p className="mt-2 text-xs font-medium text-black/60">
                 Improves ATS &amp; tailoring quality
               </p>
             </div>
@@ -362,7 +372,7 @@ export default function DashboardPage() {
               </svg>
             </div>
           </div>
-        </motion.div>
+        </Link>
 
         <motion.div
           initial={{ opacity: 0, y: 12 }}
@@ -395,7 +405,7 @@ export default function DashboardPage() {
             <div className="flex justify-between">
               <span className="text-black/60">Activity</span>
               <span className="font-mono text-[11px]">
-                {weeklyInterviewsUsed}m · {monthlyTailorsUsed}t
+                {weeklyInterviewsUsed} mocks · {monthlyTailorsUsed} tailors
               </span>
             </div>
           </div>
@@ -485,7 +495,7 @@ export default function DashboardPage() {
                 {
                   title: "App tracker",
                   desc: "Kanban CRM & notes",
-                  icon: Wand2,
+                  icon: Kanban,
                   bg: "bg-[#e2f298]",
                   action: () => router.push("/applications"),
                 },
@@ -546,7 +556,7 @@ export default function DashboardPage() {
                       {roleKeys.map((role, idx) => (
                         <linearGradient
                           key={role}
-                          id={`color${role.replace(/\s/g, "")}`}
+                          id={`colorIdx${idx}`}
                           x1="0"
                           y1="0"
                           x2="0"
@@ -586,7 +596,7 @@ export default function DashboardPage() {
                         type="monotone"
                         dataKey={role}
                         stroke={idx === 0 ? "#000000" : COLORS[idx % COLORS.length]}
-                        fill={`url(#color${role.replace(/\s/g, "")})`}
+                        fill={`url(#colorIdx${idx})`}
                         strokeWidth={2}
                         name={role}
                         connectNulls

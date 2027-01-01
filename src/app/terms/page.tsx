@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowLeft, FileText } from "lucide-react";
+import { FileText } from "lucide-react";
+import LandingNavbar from "@/components/LandingNavbar";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
@@ -9,14 +10,9 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-[#f0f0f0] text-black px-4 py-12 md:px-10 selection:bg-[#c4f041] selection:text-black">
+    <div className="min-h-screen bg-[#f0f0f0] text-black px-4 pt-28 pb-14 md:px-10 selection:bg-[#c4f041] selection:text-black">
+      <LandingNavbar />
       <div className="mx-auto max-w-3xl space-y-6">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 rounded-full border border-black/15 bg-white px-4 py-2 text-xs font-semibold text-black hover:bg-black hover:text-white transition-colors"
-        >
-          <ArrowLeft size={14} /> Back home
-        </Link>
 
         <div className="rounded-[36px] bg-white p-8 md:p-12 shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5 space-y-8">
           <div className="border-b border-black/10 pb-6 flex items-center gap-4">
@@ -68,6 +64,17 @@ export default function TermsPage() {
             </p>
           </section>
         </div>
+
+        <footer className="border-t border-black/12 pt-6 flex flex-wrap items-center justify-between gap-4 text-xs font-medium text-black/70">
+          <Link href="/" className="font-bold uppercase tracking-[-0.03em] text-black">
+            Authin
+          </Link>
+          <div className="flex flex-wrap items-center gap-5">
+            <Link href="/roast" className="hover:text-black transition-colors">Resume Roast</Link>
+            <Link href="/privacy" className="hover:text-black transition-colors">Privacy</Link>
+            <Link href="/login" className="hover:text-black transition-colors">Login</Link>
+          </div>
+        </footer>
       </div>
     </div>
   );

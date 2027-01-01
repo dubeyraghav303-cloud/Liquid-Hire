@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createSupabaseBrowserClient } from "@/utils/supabase/client";
-import { API_BASE } from "@/lib/config";
+import { API_BASE, MAX_PDF_BYTES } from "@/lib/config";
+import { isSafeAvatarUrl } from "@/lib/url";
+import BauhausLoader from "@/components/motion/BauhausLoader";
 import { motion } from "framer-motion";
 import {
   AlertTriangle,
@@ -10,6 +12,7 @@ import {
   Camera,
   Check,
   GraduationCap,
+  Info,
   Link as LinkIcon,
   Loader2,
   Phone,
@@ -49,7 +52,7 @@ export default function SettingsPage() {
       } = await supabase.auth.getUser();
       if (!user) {
         setLoading(false);
-        window.location.href = "/login";
+        window.location.href = "/login?next=/settings";
         return;
       }
       setUserId(user.id);
@@ -82,6 +85,11 @@ export default function SettingsPage() {
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      setMessage({ text: "Only PNG, JPEG, or WebP images are allowed.", type: "error" });
+      setTimeout(() => setMessage(null), 3000);
+      return;
+    }
     if (file.size > 100 * 1024) {
       setMessage({ text: "Image too large. Max size is 100KB.", type: "error" });
       setTimeout(() => setMessage(null), 3000);
@@ -89,7 +97,13 @@ export default function SettingsPage() {
     }
     const reader = new FileReader();
     reader.onloadend = () => {
-      setAvatarUrl(reader.result as string);
+      const result = typeof reader.result === "string" ? reader.result : "";
+      if (isSafeAvatarUrl(result)) {
+        setAvatarUrl(result);
+      } else {
+        setMessage({ text: "Invalid image format.", type: "error" });
+        setTimeout(() => setMessage(null), 3000);
+      }
     };
     reader.readAsDataURL(file);
   };
@@ -127,7 +141,9 @@ export default function SettingsPage() {
   if (loading) {
     return (
       <div className="flex h-[50vh] w-full items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-black/50" />
+        <div className="rounded-[28px] bg-white px-10 py-8 shadow-[0_4px_30px_rgba(0,0,0,0.05)] border border-black/5">
+          <BauhausLoader label="Loading settings..." />
+        </div>
       </div>
     );
   }
@@ -179,7 +195,7 @@ export default function SettingsPage() {
               <Camera size={14} />
               <input
                 type="file"
-                accept="image/*"
+                accept="image/png,image/jpeg,image/webp"
                 onChange={handleImageUpload}
                 className="hidden"
               />
@@ -250,6 +266,11 @@ export default function SettingsPage() {
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
                   if (!file) return;
+                  if (file.size > MAX_PDF_BYTES) {
+                    setMessage({ text: "PDF exceeds the 5MB limit.", type: "error" });
+                    setTimeout(() => setMessage(null), 3000);
+                    return;
+                  }
                   setMessage({ text: "Parsing resume...", type: "info" });
                   setSaving(true);
                   const formData = new FormData();
@@ -269,9 +290,11 @@ export default function SettingsPage() {
                     });
                     if (!res.ok) throw new Error(`Parsing failed (${res.status})`);
                     const data = await res.json();
-                    if (data.text) {
+                    if (data.text && String(data.text).trim().length > 0) {
                       setResumeText(data.text);
-                      setMessage({ text: "Resume extracted. Remember to save.", type: "success" });
+                      setMessage({ text: "Resume extracted. Click Save changes to keep it.", type: "success" });
+                    } else {
+                      setMessage({ text: "Could not extract text from PDF. Please paste it below.", type: "error" });
                     }
                   } catch (err) {
                     console.error(err);
@@ -423,7 +446,7 @@ export default function SettingsPage() {
                 type="button"
                 onClick={() => {
                   setMessage({
-                    text: "Stripe checkout not wired yet — set profiles.plan_tier='pro' to enable.",
+                    text: "Pro checkout is opening soon — reach out for early access.",
                     type: "info",
                   });
                   setTimeout(() => setMessage(null), 4000);
@@ -440,9 +463,10 @@ export default function SettingsPage() {
       {/* Toast */}
       {message && (
         <motion.div
+          role="status"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-full px-5 py-3 shadow-[0_12px_40px_rgba(0,0,0,0.14)] text-xs font-semibold ${
+          className={`fixed bottom-24 right-4 lg:bottom-6 lg:right-6 z-50 flex items-center gap-3 rounded-full px-5 py-3 shadow-[0_12px_40px_rgba(0,0,0,0.14)] text-xs font-semibold ${
             message.type === "success"
               ? "bg-[#c4f041] text-black"
               : message.type === "error"
@@ -451,7 +475,8 @@ export default function SettingsPage() {
           }`}
         >
           {message.type === "error" && <AlertTriangle size={15} />}
-          {message.type === "info" && <Loader2 size={15} className="animate-spin" />}
+          {message.type === "info" &&
+            (saving ? <Loader2 size={15} className="animate-spin" /> : <Info size={15} />)}
           <span>{message.text}</span>
         </motion.div>
       )}

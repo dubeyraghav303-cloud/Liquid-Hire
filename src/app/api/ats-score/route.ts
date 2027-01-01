@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { analyzeResumeATS } from "@/lib/atsEngine";
+import { checkRateLimit } from "@/lib/rateLimit";
 import { createSupabaseServerClient } from "@/utils/supabase/server";
 
 const requestSchema = z.object({
-  resumeText: z.string().optional(),
-  jobDescription: z.string().optional(),
+  resumeText: z.string().max(30000).optional(),
+  jobDescription: z.string().max(30000).optional(),
 });
 
 export async function POST(req: Request) {
@@ -17,6 +18,17 @@ export async function POST(req: Request) {
 
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const rate = checkRateLimit(`ats:${user.id}`, 60, 10 * 60 * 1000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Rate limit exceeded. Try again later." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rate.retryAfterSec) },
+        }
+      );
     }
 
     let payload: z.infer<typeof requestSchema>;
@@ -47,7 +59,6 @@ export async function POST(req: Request) {
     return NextResponse.json(analysis);
   } catch (err: unknown) {
     console.error("ATS Score API Error:", err);
-    const message = err instanceof Error ? err.message : "Internal Server Error";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

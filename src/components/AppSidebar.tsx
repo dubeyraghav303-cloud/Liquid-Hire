@@ -15,9 +15,23 @@ const iconMap: Record<string, ReactNode> = {
   flame: <Flame size={20} strokeWidth={2} />,
 };
 
+const shortLabelMap: Record<string, string> = {
+  Dashboard: "Home",
+  Jobs: "Jobs",
+  Applications: "Tracker",
+  Roast: "Roast",
+  Settings: "Settings",
+};
+
 function isLinkActive(pathname: string | null, href: string) {
   if (!pathname) return false;
-  if (href === "/dashboard") return pathname === "/dashboard";
+  if (href === "/dashboard") {
+    return (
+      pathname === "/dashboard" ||
+      pathname.startsWith("/report/") ||
+      pathname.startsWith("/interview/")
+    );
+  }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -26,7 +40,7 @@ export function AppDesktopSidebar() {
 
   return (
     <aside className="hidden lg:flex w-20 flex-col items-center gap-6 py-6 my-4 ml-4 rounded-[28px] bg-white border border-black/8 shadow-[0_4px_35px_rgba(0,0,0,0.04)] sticky top-4 h-[calc(100vh-32px)] z-40">
-      <Link href="/dashboard" className="shrink-0 group">
+      <Link href="/dashboard" className="shrink-0 group" aria-label="Authin Dashboard">
         <motion.img
           src="/logo.png"
           alt="Authin Logo"
@@ -75,7 +89,10 @@ export function AppMobileBottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed inset-x-4 bottom-3 z-50 flex justify-around rounded-full border border-black/15 bg-white/90 backdrop-blur-md p-2 shadow-[0_12px_36px_rgba(0,0,0,0.1)] lg:hidden">
+    <nav
+      aria-label="Primary navigation"
+      className="fixed inset-x-3 bottom-3 z-50 flex justify-around rounded-[28px] border border-black/15 bg-white/95 backdrop-blur-md px-2 py-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.1)] lg:hidden"
+    >
       {NAV_LINKS.map((item) => {
         const active = isLinkActive(pathname, item.href);
         return (
@@ -84,7 +101,7 @@ export function AppMobileBottomNav() {
             href={item.href}
             aria-label={item.label}
             aria-current={active ? "page" : undefined}
-            className={`relative flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
+            className={`relative flex flex-col items-center justify-center rounded-2xl px-3 py-1.5 min-w-[54px] transition-colors ${
               active ? "text-black" : "text-black/65 hover:text-black"
             }`}
           >
@@ -92,10 +109,13 @@ export function AppMobileBottomNav() {
               <motion.span
                 layoutId="app-nav-active-mobile"
                 transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                className="absolute inset-0 rounded-full bg-[#c4f041]"
+                className="absolute inset-0 rounded-2xl bg-[#c4f041]"
               />
             )}
             <span className="relative z-10">{iconMap[item.icon]}</span>
+            <span className="relative z-10 mt-0.5 text-[10px] font-semibold tracking-tight leading-none">
+              {shortLabelMap[item.label] || item.label}
+            </span>
           </Link>
         );
       })}

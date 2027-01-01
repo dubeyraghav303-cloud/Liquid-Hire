@@ -1,22 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
 import LoopsiiButton from "@/components/LoopsiiButton";
+import { createSupabaseBrowserClient } from "@/utils/supabase/client";
 
 const NAV_ITEMS = [
-  { label: "Why Authin", href: "#about" },
-  { label: "Features", href: "#platform" },
-  { label: "Pricing", href: "#pricing" },
-  { label: "FAQ", href: "#faq" },
+  { label: "Why Authin", href: "/#about" },
+  { label: "Features", href: "/#platform" },
+  { label: "Pricing", href: "/#pricing" },
+  { label: "FAQ", href: "/#faq" },
 ];
 
 export default function LandingNavbar() {
+  const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isCompact, setIsCompact] = useState(false);
   const [hoveredHref, setHoveredHref] = useState<string | null>(null);
+  const [isSignedIn, setIsSignedIn] = useState(false);
 
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, {
@@ -33,6 +36,29 @@ export default function LandingNavbar() {
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    supabase.auth
+      .getUser()
+      .then(({ data }) => {
+        if (active && data.user) setIsSignedIn(true);
+      })
+      .catch(() => {
+        // ignore
+      });
+    return () => {
+      active = false;
+    };
+  }, [supabase]);
 
   return (
     <>
@@ -90,22 +116,31 @@ export default function LandingNavbar() {
 
         {/* Desktop Actions */}
         <div className="hidden items-center gap-3 md:flex">
-          <Link
-            href="/login"
-            className="text-sm font-medium tracking-[-0.02em] text-black/80 hover:text-black transition-colors px-2"
-          >
-            Login
-          </Link>
-          <LoopsiiButton href="/signup" size="sm">
-            {isCompact ? "Start free" : "Sign up for free"}
-          </LoopsiiButton>
+          {isSignedIn ? (
+            <LoopsiiButton href="/dashboard" size="sm">
+              Go to Dashboard
+            </LoopsiiButton>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="text-sm font-medium tracking-[-0.02em] text-black/80 hover:text-black transition-colors px-2"
+              >
+                Login
+              </Link>
+              <LoopsiiButton href="/signup" size="sm">
+                {isCompact ? "Start free" : "Sign up for free"}
+              </LoopsiiButton>
+            </>
+          )}
         </div>
 
         {/* Mobile Toggle */}
         <button
           type="button"
           aria-label="Toggle navigation menu"
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-black/20 bg-white text-black md:hidden active:scale-95 transition-transform"
+          aria-expanded={isMenuOpen}
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-black/20 bg-white text-black md:hidden active:scale-95 transition-transform cursor-pointer"
           onClick={() => setIsMenuOpen(!isMenuOpen)}
         >
           <AnimatePresence mode="wait" initial={false}>
@@ -178,20 +213,32 @@ export default function LandingNavbar() {
                   </motion.div>
                 ))}
                 <div className="mt-5 flex flex-col gap-3">
-                  <Link
-                    href="/login"
-                    onClick={() => setIsMenuOpen(false)}
-                    className="w-full rounded-full border border-black/20 bg-white py-3 text-center text-sm font-semibold text-black active:scale-[0.98] transition-transform"
-                  >
-                    Login
-                  </Link>
-                  <Link
-                    href="/signup"
-                    onClick={() => setIsMenuOpen(false)}
-                    className="w-full rounded-full bg-black py-3 text-center text-sm font-semibold text-white active:scale-[0.98] transition-transform"
-                  >
-                    Sign up for free
-                  </Link>
+                  {isSignedIn ? (
+                    <Link
+                      href="/dashboard"
+                      onClick={() => setIsMenuOpen(false)}
+                      className="w-full rounded-full bg-black py-3 text-center text-sm font-semibold text-white active:scale-[0.98] transition-transform"
+                    >
+                      Go to Dashboard
+                    </Link>
+                  ) : (
+                    <>
+                      <Link
+                        href="/login"
+                        onClick={() => setIsMenuOpen(false)}
+                        className="w-full rounded-full border border-black/20 bg-white py-3 text-center text-sm font-semibold text-black active:scale-[0.98] transition-transform"
+                      >
+                        Login
+                      </Link>
+                      <Link
+                        href="/signup"
+                        onClick={() => setIsMenuOpen(false)}
+                        className="w-full rounded-full bg-black py-3 text-center text-sm font-semibold text-white active:scale-[0.98] transition-transform"
+                      >
+                        Sign up for free
+                      </Link>
+                    </>
+                  )}
                 </div>
               </div>
             </motion.div>

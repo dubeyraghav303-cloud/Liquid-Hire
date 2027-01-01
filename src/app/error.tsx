@@ -22,7 +22,7 @@ export default function GlobalError({
         </span>
         <h1 className="text-3xl font-semibold tracking-[-0.03em]">Something went wrong</h1>
         <p className="text-xs text-black/60">
-          {error.message || "An unexpected error occurred."}
+          An unexpected error occurred. Please try again or return home.
         </p>
         <div className="flex flex-wrap justify-center gap-3 pt-3">
           <button

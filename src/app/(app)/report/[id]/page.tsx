@@ -1,7 +1,7 @@
 import { createSupabaseServerClient } from "@/utils/supabase/server";
-import { Activity, ArrowLeft, CheckCircle2, ShieldCheck } from "lucide-react";
+import { Activity, ArrowLeft, CheckCircle2, Play, ShieldCheck } from "lucide-react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { SpeechMetrics } from "@/lib/speechAnalytics";
 
 type QuestionFeedback = {
@@ -20,17 +20,27 @@ export default async function ReportPage({ params }: Props) {
   const { id } = await params;
   const supabase = await createSupabaseServerClient();
 
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    redirect(`/login?next=${encodeURIComponent(`/report/${id}`)}`);
+  }
+
   const { data: interview } = await supabase
     .from("interviews")
     .select("*")
     .eq("id", id)
+    .eq("user_id", user.id)
     .single();
 
   if (!interview) {
     return notFound();
   }
 
-  const report = (interview.json_report as QuestionFeedback[]) || [];
+  const report = Array.isArray(interview.json_report)
+    ? (interview.json_report as QuestionFeedback[])
+    : [];
   const score = interview.score ?? 0;
   const metrics = (interview.metrics_json || null) as SpeechMetrics | null;
   const hasMetrics = Boolean(metrics && typeof metrics.integrityScore === "number");
@@ -47,14 +57,26 @@ export default async function ReportPage({ params }: Props) {
     return "bg-[#fa8e66] text-black";
   };
 
+  const retryHref = `/interview/${crypto.randomUUID()}?role=${encodeURIComponent(
+    interview.job_role || "Software Engineer"
+  )}`;
+
   return (
     <div className="max-w-5xl mx-auto space-y-8">
-      <Link
-        href="/dashboard"
-        className="inline-flex items-center gap-2 rounded-full border border-black/15 bg-white px-4 py-2 text-xs font-semibold text-black hover:bg-black hover:text-white transition-colors"
-      >
-        <ArrowLeft size={14} /> Back to dashboard
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center gap-2 rounded-full border border-black/15 bg-white px-4 py-2 text-xs font-semibold text-black hover:bg-black hover:text-white transition-colors"
+        >
+          <ArrowLeft size={14} /> Back to dashboard
+        </Link>
+        <Link
+          href={retryHref}
+          className="inline-flex items-center gap-2 rounded-full bg-black px-5 py-2 text-xs font-semibold text-white hover:bg-[#1e1e1e] transition-colors"
+        >
+          <Play size={13} /> Practice this role again
+        </Link>
+      </div>
 
       {/* Header Split Card */}
       <div className="grid md:grid-cols-[1.4fr_0.6fr] overflow-hidden rounded-[32px] bg-white shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5">
@@ -187,11 +209,11 @@ export default async function ReportPage({ params }: Props) {
                   </h3>
                 </div>
                 <span
-                  className={`shrink-0 inline-flex h-12 w-12 items-center justify-center rounded-full text-lg font-semibold ${getScoreBg(
+                  className={`shrink-0 inline-flex h-12 px-4 items-center justify-center rounded-full text-sm font-semibold tabular-nums ${getScoreBg(
                     item.score * 10
                   )}`}
                 >
-                  {item.score}
+                  {item.score}/10
                 </span>
               </div>
 

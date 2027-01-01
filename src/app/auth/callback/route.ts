@@ -1,21 +1,19 @@
 import { NextResponse } from 'next/server'
 import { createSupabaseServerClient } from '@/utils/supabase/server'
-
-function isSafeRedirect(path: string | null): path is string {
-    return typeof path === 'string' && path.startsWith('/') && !path.startsWith('//')
-}
+import { isSafeRedirect } from '@/lib/url'
 
 export async function GET(request: Request) {
     const { searchParams, origin } = new URL(request.url)
     const code = searchParams.get('code')
     const rawNext = searchParams.get('next')
-    let next = isSafeRedirect(rawNext) ? rawNext : '/settings'
+    const hasExplicitNext = isSafeRedirect(rawNext)
+    let next = hasExplicitNext ? rawNext : '/dashboard'
 
     if (code) {
         const supabase = await createSupabaseServerClient()
         const { error, data } = await supabase.auth.exchangeCodeForSession(code)
         if (!error && data?.user) {
-            if (!next || next === '/settings') {
+            if (!hasExplicitNext) {
                 const { data: profile } = await supabase
                     .from('profiles')
                     .select('full_name, date_of_birth, degree, stream, year_of_graduation, college, resume_text')
@@ -43,5 +41,5 @@ export async function GET(request: Request) {
         }
     }
 
-    return NextResponse.redirect(`${origin}/login?message=Could not exchange code`)
+    return NextResponse.redirect(`${origin}/login?error=auth_callback_failed`)
 }

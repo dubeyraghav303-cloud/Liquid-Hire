@@ -1,23 +1,27 @@
 'use client';
 
-import { use, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { Suspense, use, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { experimental_useObject as useObject } from '@ai-sdk/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { z } from 'zod';
 import {
   AlertTriangle,
+  ArrowLeft,
   BookmarkPlus,
   Check,
   Copy,
   Download,
   Gauge,
   Mail,
+  RotateCcw,
   UserCircle,
   Wand2,
 } from 'lucide-react';
 import { createSupabaseBrowserClient } from '@/utils/supabase/client';
 import { analyzeResumeATS } from '@/lib/atsEngine';
+import { toSafeHttpUrl } from '@/lib/url';
 import BauhausLoader from '@/components/motion/BauhausLoader';
 import AnimatedNumber from '@/components/motion/AnimatedNumber';
 import { PDFDownloadLink, Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
@@ -111,11 +115,12 @@ const tailorSchema = z.object({
   cover_letter_snippet: z.string(),
 });
 
-export default function TailorPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+function TailorWorkspace({ id }: { id: string }) {
+  const router = useRouter();
   const searchParams = useSearchParams();
 
   const [job, setJob] = useState<JobContext | null>(null);
+  const [notFoundJob, setNotFoundJob] = useState(false);
   const [profileName, setProfileName] = useState('Candidate');
   const [profileResume, setProfileResume] = useState('');
   const [userId, setUserId] = useState<string | null>(null);
@@ -131,17 +136,19 @@ export default function TailorPage({ params }: { params: Promise<{ id: string }>
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      if (user) {
-        setUserId(user.id);
-        const { data: p } = await supabase
-          .from('profiles')
-          .select('full_name, resume_text')
-          .eq('id', user.id)
-          .single();
-        if (p) {
-          setProfileName(p.full_name || 'Candidate');
-          setProfileResume(p.resume_text || '');
-        }
+      if (!user) {
+        router.replace(`/login?next=${encodeURIComponent(`/jobs/${id}/tailor`)}`);
+        return;
+      }
+      setUserId(user.id);
+      const { data: p } = await supabase
+        .from('profiles')
+        .select('full_name, resume_text')
+        .eq('id', user.id)
+        .single();
+      if (p) {
+        setProfileName(p.full_name || 'Candidate');
+        setProfileResume(p.resume_text || '');
       }
 
       if (id === 'external') {
@@ -158,18 +165,16 @@ export default function TailorPage({ params }: { params: Promise<{ id: string }>
         }
         if (!resolvedJob && searchParams.get('title')) {
           resolvedJob = {
-            title: searchParams.get('title') || 'Unknown Role',
+            title: searchParams.get('title') || 'External Role',
             company: searchParams.get('company') || 'Unknown Company',
-            description: searchParams.get('description') || 'No description provided.',
+            description: searchParams.get('description') || '',
           };
         }
-        setJob(
-          resolvedJob || {
-            title: 'Unknown External Role',
-            company: 'External Company',
-            description: 'No job description was provided. Return to Jobs and select a role.',
-          }
-        );
+        if (!resolvedJob) {
+          setNotFoundJob(true);
+          return;
+        }
+        setJob(resolvedJob);
         return;
       }
 
@@ -177,16 +182,11 @@ export default function TailorPage({ params }: { params: Promise<{ id: string }>
       if (jobData) {
         setJob(jobData as JobContext);
       } else {
-        setJob({
-          title: 'Senior Product Engineer',
-          company: 'Tech Corp',
-          description:
-            'We are looking for a Senior Product Engineer with React, Node.js, and AI experience. Must handle high pressure environments.',
-        });
+        setNotFoundJob(true);
       }
     }
     void init();
-  }, [id, searchParams, supabase]);
+  }, [id, router, searchParams, supabase]);
 
   const { object, submit, isLoading } = useObject({
     api: '/api/tailor',
@@ -254,7 +254,7 @@ export default function TailorPage({ params }: { params: Promise<{ id: string }>
         job_title: job.title,
         company: job.company || 'Unknown Company',
         location: job.location || 'Remote',
-        job_url: job.url || null,
+        job_url: toSafeHttpUrl(job.url),
         ats_score: tailoredATS?.atsScore ?? baselineATS?.atsScore ?? null,
         status: 'tailored',
         tailored_resume_text: JSON.stringify(object),
@@ -273,6 +273,26 @@ export default function TailorPage({ params }: { params: Promise<{ id: string }>
 
   const isPdfReady = !isLoading && Boolean(object?.professional_summary);
 
+  if (notFoundJob) {
+    return (
+      <div className="max-w-xl mx-auto rounded-[32px] bg-white p-12 text-center shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5 space-y-5">
+        <p className="font-hand text-2xl text-black/65">Job context missing</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-black">
+          Select a role from Job Search to tailor your resume
+        </h1>
+        <p className="text-sm text-black/60">
+          External job details are only kept for your active tab. Return to Jobs and pick a listing.
+        </p>
+        <Link
+          href="/jobs"
+          className="inline-flex items-center gap-2 rounded-full bg-black px-6 py-3 text-xs font-semibold text-white hover:bg-[#1e1e1e] transition-colors"
+        >
+          <ArrowLeft size={14} /> Back to jobs
+        </Link>
+      </div>
+    );
+  }
+
   if (!job) {
     return (
       <div className="flex h-[420px] w-full items-center justify-center rounded-[32px] bg-white shadow-[0_4px_45px_rgba(0,0,0,0.05)]">
@@ -284,7 +304,16 @@ export default function TailorPage({ params }: { params: Promise<{ id: string }>
   const activeATS = tailoredATS || baselineATS;
 
   return (
-    <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-6 items-start">
+    <div className="max-w-7xl mx-auto space-y-5">
+      <div className="flex items-center justify-between gap-3">
+        <Link
+          href="/jobs"
+          className="inline-flex items-center gap-2 rounded-full border border-black/15 bg-white px-4 py-2 text-xs font-semibold text-black hover:bg-black hover:text-white transition-colors"
+        >
+          <ArrowLeft size={14} /> Back to jobs
+        </Link>
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-6 items-start">
       {/* LEFT: Job Context & Live ATS Diagnostics */}
       <div className="rounded-[28px] bg-white p-7 shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5 space-y-6">
         <div>
@@ -420,6 +449,13 @@ export default function TailorPage({ params }: { params: Promise<{ id: string }>
               <>
                 <button
                   type="button"
+                  onClick={handleTailor}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-black/20 bg-white px-4 py-2 text-xs font-semibold text-black hover:bg-black hover:text-white transition-colors cursor-pointer"
+                >
+                  <RotateCcw size={13} /> Regenerate
+                </button>
+                <button
+                  type="button"
                   onClick={() => void handleSaveToTracker()}
                   disabled={savedTracker}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-colors active:scale-[0.97] overflow-hidden ${
@@ -457,14 +493,12 @@ export default function TailorPage({ params }: { params: Promise<{ id: string }>
                 <PDFDownloadLink
                   document={<TailoredPDF data={object} fullName={profileName} />}
                   fileName="Tailored_Resume.pdf"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#c4f041] px-5 py-2 text-xs font-semibold text-black hover:bg-black hover:text-white transition-colors"
                 >
                   {({ loading }) => (
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#c4f041] px-5 py-2 text-xs font-semibold text-black hover:bg-black hover:text-white transition-colors cursor-pointer"
-                    >
+                    <>
                       <Download size={13} /> {loading ? 'Preparing...' : 'Download PDF'}
-                    </button>
+                    </>
                   )}
                 </PDFDownloadLink>
               </>
@@ -623,6 +657,22 @@ export default function TailorPage({ params }: { params: Promise<{ id: string }>
           )}
         </div>
       </div>
+      </div>
     </div>
+  );
+}
+
+export default function TailorPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  return (
+    <Suspense
+      fallback={
+        <div className="flex h-[420px] w-full items-center justify-center rounded-[32px] bg-white shadow-[0_4px_45px_rgba(0,0,0,0.05)]">
+          <BauhausLoader label="Loading job details..." />
+        </div>
+      }
+    >
+      <TailorWorkspace id={id} />
+    </Suspense>
   );
 }
