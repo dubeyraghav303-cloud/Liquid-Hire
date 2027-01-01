@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createSupabaseBrowserClient } from "@/utils/supabase/client";
-import { API_BASE, MAX_PDF_BYTES } from "@/lib/config";
+import { MAX_PDF_BYTES } from "@/lib/config";
 import { isSafeAvatarUrl } from "@/lib/url";
 import BauhausLoader from "@/components/motion/BauhausLoader";
 import { motion } from "framer-motion";
@@ -276,16 +276,8 @@ export default function SettingsPage() {
                   const formData = new FormData();
                   formData.append("file", file);
                   try {
-                    const {
-                      data: { session },
-                    } = await supabase.auth.getSession();
-                    const headers: Record<string, string> = {};
-                    if (session?.access_token) {
-                      headers.Authorization = `Bearer ${session.access_token}`;
-                    }
-                    const res = await fetch(`${API_BASE}/api/parse-resume`, {
+                    const res = await fetch("/api/parse-resume", {
                       method: "POST",
-                      headers,
                       body: formData,
                     });
                     if (!res.ok) throw new Error(`Parsing failed (${res.status})`);

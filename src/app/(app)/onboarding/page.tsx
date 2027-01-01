@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createSupabaseBrowserClient } from "@/utils/supabase/client";
-import { API_BASE } from "@/lib/config";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Upload } from "lucide-react";
@@ -139,17 +138,8 @@ export default function OnboardingPage() {
     formData.append("file", file);
 
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      const headers: Record<string, string> = {};
-      if (session?.access_token) {
-        headers.Authorization = `Bearer ${session.access_token}`;
-      }
-
-      const res = await fetch(`${API_BASE}/api/parse-resume`, {
+      const res = await fetch("/api/parse-resume", {
         method: "POST",
-        headers,
         body: formData,
       });
 

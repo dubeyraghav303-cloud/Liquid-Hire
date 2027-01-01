@@ -7,18 +7,22 @@ import { AnimatePresence, motion } from "framer-motion";
 import Webcam from "react-webcam";
 import {
   AlertTriangle,
+  ChevronDown,
   Headphones,
+  MessageSquare,
   Mic,
   MicOff,
   PhoneOff,
+  RotateCcw,
   Send,
   ShieldAlert,
+  Square,
   Video,
   VideoOff,
+  Volume2,
 } from "lucide-react";
 import { useProctoring } from "@/hooks/useProctoring";
 import { createSupabaseBrowserClient } from "@/utils/supabase/client";
-import { API_BASE } from "@/lib/config";
 import { computeSpeechMetrics } from "@/lib/speechAnalytics";
 
 type HistoryItem = { role: "user" | "model"; content: string };
@@ -88,6 +92,12 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
   const [showTypeBox, setShowTypeBox] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [interviewComplete, setInterviewComplete] = useState(false);
+  const [lastFailedTurn, setLastFailedTurn] = useState<{
+    priorHistory: HistoryItem[];
+    answer: string;
+  } | null>(null);
+  const [showTranscriptLog, setShowTranscriptLog] = useState(false);
   const [speechSupported, setSpeechSupported] = useState(true);
   const [silenceCountdown, setSilenceCountdown] = useState<number | null>(null);
   const [currentVolume, setCurrentVolume] = useState(0);
@@ -190,17 +200,6 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
     document.addEventListener("visibilitychange", handleVisibility);
     return () => document.removeEventListener("visibilitychange", handleVisibility);
   }, [showRoleModal, jobRole, isEnding]);
-
-  const getAuthHeaders = useCallback(async (): Promise<Record<string, string>> => {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-    if (session?.access_token) {
-      headers.Authorization = `Bearer ${session.access_token}`;
-    }
-    return headers;
-  }, [supabase]);
 
   const analyzeVolume = useCallback(function tick() {
     if (!analyserRef.current || !dataArrayRef.current) return;
@@ -392,11 +391,11 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
     ) => {
       setIsAiSpeaking(true);
       isAiSpeakingRef.current = true;
+      setLastFailedTurn(null);
       try {
-        const headers = await getAuthHeaders();
-        const res = await fetch(`${API_BASE}/api/chat`, {
+        const res = await fetch("/api/interview/chat", {
           method: "POST",
-          headers,
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             resume_text: resume || "Resume not provided.",
             job_role: role,
@@ -404,12 +403,15 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
             current_answer: currentAnswer,
           }),
         });
-        if (!res.ok) throw new Error(`Backend error (${res.status})`);
+        if (!res.ok) throw new Error(`Interview API error (${res.status})`);
         const payload = await res.json();
         if (typeof payload?.stage_index === "number") setStageIndex(payload.stage_index);
         if (typeof payload?.total_stages === "number") setTotalStages(payload.total_stages);
         if (payload?.stage_label) setStageLabel(payload.stage_label);
         if (payload?.rubric_hint) setRubricHint(payload.rubric_hint);
+        if (typeof payload?.interview_complete === "boolean") {
+          setInterviewComplete(payload.interview_complete);
+        }
         if (
           payload?.interview_mode === "ai_pro" ||
           payload?.interview_mode === "ai_trial" ||
@@ -430,13 +432,14 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
           isAiSpeakingRef.current = false;
         }
       } catch (err) {
-        console.error("Failed to call interview backend:", err);
-        setCurrentQuestion("Unable to reach the interview backend server.");
+        console.error("Failed to call interview API:", err);
+        setLastFailedTurn({ priorHistory, answer: currentAnswer });
+        setCurrentQuestion("Could not fetch the next question due to a network hiccup.");
         setIsAiSpeaking(false);
         isAiSpeakingRef.current = false;
       }
     },
-    [getAuthHeaders, speak]
+    [speak]
   );
 
   const handleUserAnswer = useCallback(
@@ -545,13 +548,6 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
         setManualRole(String(profile.target_role));
       }
       setShowRoleModal(true);
-
-      try {
-        const health = await fetch(`${API_BASE}/api/health`);
-        if (!health.ok) throw new Error("Health check failed");
-      } catch {
-        setCurrentQuestion("Backend server is currently unreachable.");
-      }
     };
     void init();
   }, [supabase, router, interviewId, prefillRole]);
@@ -601,25 +597,29 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
     let jsonReport: unknown[] = [];
 
     try {
-      const headers = await getAuthHeaders();
-      const res = await fetch(`${API_BASE}/api/end-interview`, {
+      const res = await fetch("/api/interview/end", {
         method: "POST",
-        headers,
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          interview_id: UUID_REGEX.test(interviewId) ? interviewId : undefined,
           history: finalHistory,
           job_role: jobRoleRef.current,
           resume_text: resumeTextRef.current,
+          metrics_json: finalMetrics,
         }),
       });
 
       if (res.ok) {
         const data = await res.json();
+        if (data.saved === true) {
+          return true;
+        }
         score = data.score ?? 0;
         summary = data.summary ?? "No summary generated.";
         jsonReport = data.json_report ?? [];
       }
     } catch (err) {
-      console.error("Error generating score/summary from backend:", err);
+      console.error("Error generating score/summary from interview API:", err);
     }
 
     try {
@@ -653,7 +653,7 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
       console.error("Unexpected DB saving error:", dbError);
       return false;
     }
-  }, [getAuthHeaders, interviewId, supabase, userId]);
+  }, [interviewId, supabase, userId]);
 
   const handleUserMedia = (stream: MediaStream) => {
     if (webcamRef.current?.video) {
@@ -855,17 +855,82 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
         </div>
       )}
 
+      {/* Completion Banner */}
+      {interviewComplete && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-[24px] bg-[#c4f041] border border-black/10 px-6 py-4 shadow-sm">
+          <div>
+            <p className="text-sm font-semibold text-black">
+              All 5 stages complete!
+            </p>
+            <p className="text-xs text-black/75">
+              Ready to wrap up and view your scored report &amp; delivery telemetry.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={isEnding}
+            onClick={async () => {
+              if (isEnding) return;
+              setSaveError(null);
+              setIsEnding(true);
+              stopListening();
+              const saved = await saveTranscript();
+              if (saved) {
+                router.push(`/report/${interviewId}`);
+              } else {
+                setIsEnding(false);
+                setSaveError("Could not save your interview report. Please try again.");
+              }
+            }}
+            className="shrink-0 rounded-full bg-black text-white px-5 py-2.5 text-xs font-semibold hover:bg-[#1e1e1e] transition-colors disabled:opacity-50 cursor-pointer"
+          >
+            {isEnding ? "Generating report..." : "Finish & View Report"}
+          </button>
+        </div>
+      )}
+
       {/* Question Card */}
       <div className="rounded-[32px] bg-white p-7 md:p-9 shadow-[0_4px_45px_rgba(0,0,0,0.05)] border border-black/5">
-        <div className="flex items-center gap-2 mb-3">
-          <span
-            className={`h-2.5 w-2.5 rounded-full ${
-              isAiSpeaking ? "bg-[#fa8e66] animate-pulse" : "bg-[#c4f041] ring-1 ring-black/20"
-            }`}
-          />
-          <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-black/60">
-            {isAiSpeaking ? "Interviewer speaking" : "Your turn — speak now"}
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2">
+            <span
+              className={`h-2.5 w-2.5 rounded-full ${
+                isAiSpeaking ? "bg-[#fa8e66] animate-pulse" : "bg-[#c4f041] ring-1 ring-black/20"
+              }`}
+            />
+            <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-black/60">
+              {isAiSpeaking ? "Interviewer speaking" : "Your turn — speak now"}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {isAiSpeaking ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (typeof window !== "undefined" && window.speechSynthesis) {
+                    window.speechSynthesis.cancel();
+                  }
+                  setIsAiSpeaking(false);
+                  isAiSpeakingRef.current = false;
+                  answerStartTimeRef.current = Date.now();
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full border border-black/15 bg-[#f7f7f5] px-3 py-1 text-[11px] font-semibold text-black hover:bg-black hover:text-white transition-colors cursor-pointer"
+              >
+                <Square size={11} /> Stop voice
+              </button>
+            ) : (
+              jobRole && (
+                <button
+                  type="button"
+                  onClick={() => speak(currentQuestion)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-black/15 bg-[#f7f7f5] px-3 py-1 text-[11px] font-semibold text-black hover:bg-black hover:text-white transition-colors cursor-pointer"
+                >
+                  <Volume2 size={12} /> Replay
+                </button>
+              )
+            )}
+          </div>
         </div>
         <div className="overflow-hidden min-h-[2.5rem]">
           <AnimatePresence mode="wait">
@@ -881,6 +946,28 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
             </motion.p>
           </AnimatePresence>
         </div>
+
+        {lastFailedTurn && (
+          <div className="mt-4 pt-4 border-t border-black/10 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-black/65">
+              Your last turn didn&apos;t go through — you can retry right away.
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                void startInterview(
+                  resumeTextRef.current,
+                  jobRoleRef.current,
+                  lastFailedTurn.priorHistory,
+                  lastFailedTurn.answer
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-full bg-black px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#1e1e1e] transition-colors cursor-pointer"
+            >
+              <RotateCcw size={12} /> Retry last turn
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Proctoring Alert */}
@@ -1161,6 +1248,57 @@ function InterviewRoom({ interviewId }: { interviewId: string }) {
           )}
         </div>
       </div>
+
+      {/* Collapsible Transcript History */}
+      {history.length > 0 && (
+        <div className="rounded-[24px] bg-white border border-black/5 shadow-[0_4px_30px_rgba(0,0,0,0.04)] overflow-hidden">
+          <button
+            type="button"
+            aria-expanded={showTranscriptLog}
+            onClick={() => setShowTranscriptLog((prev) => !prev)}
+            className="flex w-full items-center justify-between px-6 py-4 text-left hover:bg-[#f7f7f5] transition-colors cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-2 text-sm font-semibold text-black">
+              <MessageSquare size={15} /> Transcript history ({history.length})
+            </span>
+            <ChevronDown
+              size={18}
+              className={`text-black/60 transition-transform duration-200 ${
+                showTranscriptLog ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+          <AnimatePresence initial={false}>
+            {showTranscriptLog && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.24 }}
+                className="overflow-hidden border-t border-black/10"
+              >
+                <div className="max-h-72 overflow-y-auto p-5 space-y-3 bg-[#f7f7f5]">
+                  {history.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className={`rounded-[16px] p-3.5 text-xs leading-relaxed ${
+                        item.role === "model"
+                          ? "bg-white border border-black/8 text-black"
+                          : "bg-[#e2f298] text-black ml-6"
+                      }`}
+                    >
+                      <p className="text-[10px] font-mono uppercase text-black/55 mb-1">
+                        {item.role === "model" ? "Interviewer" : "You"}
+                      </p>
+                      <p>{item.content}</p>
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      )}
     </div>
   );
 }

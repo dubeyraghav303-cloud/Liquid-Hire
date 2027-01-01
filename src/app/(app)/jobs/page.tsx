@@ -1,5 +1,6 @@
 import { createSupabaseServerClient } from "@/utils/supabase/server";
 import { API_BASE } from "@/lib/config";
+import { toSafeHttpUrl } from "@/lib/url";
 import JobSearchForm from "./JobSearchForm";
 import JobList from "./JobList";
 import { Suspense } from "react";
@@ -19,17 +20,66 @@ type Props = {
   searchParams: Promise<{ q?: string; location?: string; internships?: string }>;
 };
 
+function stripHtml(html: string): string {
+  return html
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function fetchRemotiveFallback(
+  query: string,
+  internshipsOnly: boolean
+): Promise<Job[]> {
+  try {
+    const search = internshipsOnly ? `${query} intern` : query;
+    const url = `https://remotive.com/api/remote-jobs?search=${encodeURIComponent(search)}&limit=15`;
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(8000),
+      cache: "no-store",
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      jobs?: Array<{
+        id?: number;
+        title?: string;
+        company_name?: string;
+        candidate_required_location?: string;
+        url?: string;
+        description?: string;
+      }>;
+    };
+    const items = Array.isArray(data.jobs) ? data.jobs.slice(0, 15) : [];
+    return items.map((j) => {
+      const desc = stripHtml(j.description || "");
+      return {
+        id: j.id ? `remotive-${j.id}` : undefined,
+        title: j.title || "Remote Role",
+        company: j.company_name || "Unknown Company",
+        location: j.candidate_required_location || "Remote",
+        url: toSafeHttpUrl(j.url) || undefined,
+        description: desc.slice(0, 6000),
+        snippet: desc ? desc.slice(0, 200) + (desc.length > 200 ? "..." : "") : undefined,
+        source: "external" as const,
+      };
+    });
+  } catch (err) {
+    console.error("Remotive fallback fetch failed:", err);
+    return [];
+  }
+}
+
 async function fetchExternalJobs(
   query: string,
   location: string,
   internshipsOnly: boolean,
   accessToken?: string
 ): Promise<Job[]> {
-  try {
-    const searchTerm = query.trim();
-    if (!searchTerm) return [];
-    const searchLocation = location.trim() || "Remote";
+  const searchTerm = query.trim();
+  if (!searchTerm) return [];
+  const searchLocation = location.trim() || "Remote";
 
+  try {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (accessToken) {
       headers.Authorization = `Bearer ${accessToken}`;
@@ -43,23 +93,26 @@ async function fetchExternalJobs(
         location: searchLocation,
         internships_only: internshipsOnly,
       }),
+      signal: AbortSignal.timeout(12000),
       cache: "no-store",
     });
 
-    if (!res.ok) {
+    if (res.ok) {
+      const json = await res.json();
+      const jobs: Job[] = (json.jobs || []).map((j: Job) => ({
+        ...j,
+        url: toSafeHttpUrl(j.url) || undefined,
+        source: "external" as const,
+      }));
+      if (jobs.length > 0) return jobs;
+    } else {
       console.error("Backend scrape failed", res.status, await res.text());
-      return [];
     }
-
-    const json = await res.json();
-    return (json.jobs || []).map((j: Job) => ({
-      ...j,
-      source: "external" as const,
-    }));
   } catch (err) {
-    console.error("Job fetch failed:", err);
-    return [];
+    console.error("Render job fetch unavailable, falling back to Remotive:", err);
   }
+
+  return fetchRemotiveFallback(searchTerm, internshipsOnly);
 }
 
 async function JobsContent({
